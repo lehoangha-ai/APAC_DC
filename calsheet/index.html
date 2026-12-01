@@ -1602,6 +1602,22 @@
           <div class="prop-cell locked"><span class="prop-key">Nogging spacing</span><span class="prop-val" id="prof-nog-sp">1,000<span class="prop-unit">mm</span></span></div>
         </div>
       </div>
+      <div class="sys-section" id="sys-3d-section">
+        <div class="sys-section-title" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:2px;background:var(--accent-cyan);display:inline-block;"></span>3D Wall Assembly &amp; Stud Profile (Three.js)</span>
+          <span id="sys-3d-hud" style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--accent);text-transform:none;letter-spacing:0;">Double Suprawall C51 (2×) · @ 305 mm · H = 3,200 mm</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="std-mini-btn" onclick="set3DCam('iso')">Iso View</button>
+          <button type="button" class="std-mini-btn" onclick="set3DCam('front')">Front</button>
+          <button type="button" class="std-mini-btn" onclick="set3DCam('top')">Top Section</button>
+          <button type="button" class="std-mini-btn" id="btn-3d-clad" onclick="toggle3DCladding()">Hide Cladding</button>
+          <button type="button" class="std-mini-btn" onclick="set3DCam('iso')">Reset</button>
+          <span style="font-size:10.5px;color:var(--fg-muted);margin-left:auto;">Drag to rotate · Scroll to zoom</span>
+        </div>
+        <div id="sys-3d-canvas" style="width:100%;height:340px;border-radius:10px;border:1px solid var(--border);background:linear-gradient(180deg,#f8fafc 0%,#eef2f7 100%);position:relative;overflow:hidden;"></div>
+      </div>
+
       <div class="sys-section">
         <div class="sys-section-title"><span></span>Cladding Layers</div>
         <div class="layer-stack">
@@ -1819,6 +1835,18 @@
         cell.classList.toggle("mode-single", window._studMode === "single");
         cell.classList.toggle("mode-double", window._studMode === "double");
       }
+      const studSel = document.getElementById("prof-stud");
+      if (studSel) {
+        const prefix = window._studMode === "single" ? "Single " : "Double ";
+        const oldPrefix = window._studMode === "single" ? "Double " : "Single ";
+        Array.from(studSel.options).forEach((opt) => {
+          if (opt.value !== "CUSTOM" && opt.textContent.includes(oldPrefix)) {
+            opt.textContent = opt.textContent.replace(oldPrefix, prefix);
+          }
+        });
+        studSel.style.color = window._studMode === "single" ? "#003778" : "#6b4fc8";
+        studSel.style.borderColor = window._studMode === "single" ? "#00A0E6" : "#6b4fc8";
+      }
       onProfileSelectChange();
     }
 
@@ -1866,6 +1894,7 @@
         b.classList.toggle("active", oc.includes(sysKey.toLowerCase()));
       });
       if (typeof updateStep4Context === "function") updateStep4Context();
+      if (typeof rebuild3DWall === "function") rebuild3DWall();
     }
 
     function onNoggingChange() {
@@ -4322,5 +4351,207 @@ tr:nth-child(even) td{background:#fafbfc}
   }
 
   renderPosMatrices();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+  /* ══ THREE.JS 3D PARAMETRIC WALL & STUD PROFILE VIEWER ══ */
+  (function initThreeWallViewer() {
+    const container = document.getElementById("sys-3d-canvas");
+    if (!container || typeof THREE === "undefined") {
+      if (container) container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--fg-muted);">3D preview requires WebGL / Three.js</div>';
+      return;
+    }
+
+    let renderer, scene, camera, wallGroup;
+    let showCladding = true;
+    let theta = 0.65, phi = 1.15, radius = 4.6;
+    let isDragging = false, prevX = 0, prevY = 0;
+
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch (e) {
+      container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--fg-muted);">WebGL unavailable in this browser context</div>';
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth || 700, container.clientHeight || 340);
+    container.appendChild(renderer.domElement);
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(40, (container.clientWidth || 700) / (container.clientHeight || 340), 0.1, 100);
+
+    const amb = new THREE.AmbientLight(0xffffff, 0.78);
+    scene.add(amb);
+    const dir1 = new THREE.DirectionalLight(0xffffff, 0.75);
+    dir1.position.set(4, 7, 5);
+    scene.add(dir1);
+    const dir2 = new THREE.DirectionalLight(0xdbeafe, 0.35);
+    dir2.position.set(-4, 2, -4);
+    scene.add(dir2);
+
+    const grid = new THREE.GridHelper(6, 12, 0xcbd5e1, 0xe2e8f0);
+    grid.position.y = 0;
+    scene.add(grid);
+
+    wallGroup = new THREE.Group();
+    scene.add(wallGroup);
+
+    function updateCamera() {
+      const targetY = ((parseFloat(document.getElementById("s1-height")?.value || "3200") / 1000) || 3.2) * 0.5;
+      camera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+      camera.position.y = targetY + radius * Math.cos(phi);
+      camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+      camera.lookAt(0, targetY, 0);
+    }
+
+    function makeCChannelGeometry(depthM, flangeM, thickM, heightM) {
+      const s = new THREE.Shape();
+      const hw = depthM / 2;
+      const fl = flangeM;
+      const t = Math.max(thickM, 0.004);
+      s.moveTo(-fl, -hw);
+      s.lineTo(0, -hw);
+      s.lineTo(0, hw);
+      s.lineTo(-fl, hw);
+      s.lineTo(-fl, hw - t);
+      s.lineTo(-t, hw - t);
+      s.lineTo(-t, -hw + t);
+      s.lineTo(-fl, -hw + t);
+      s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: heightM, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2);
+      return geo;
+    }
+
+    window.rebuild3DWall = function() {
+      while (wallGroup.children.length) {
+        const ch = wallGroup.children.pop();
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+      }
+      const H = Math.max(1.0, Math.min(9.0, (parseFloat(document.getElementById("s1-height")?.value || "3200") / 1000)));
+      const studKey = document.getElementById("prof-stud")?.value || "C51_072";
+      const spMm = parseFloat(document.getElementById("prof-spacing")?.value || "305");
+      const spM = spMm / 1000;
+      const isSingle = window._studMode === "single";
+
+      const depthMm = studKey.startsWith("C102") ? 102 : studKey.startsWith("C76") ? 76 : 51;
+      const depthM = depthMm / 1000;
+      const flangeM = 0.036;
+      const thickM = 0.005;
+
+      const bayWidth = 2.4;
+      const studColor = isSingle ? 0x0077cc : 0x6b4fc8;
+      const studMat = new THREE.MeshStandardMaterial({ color: studColor, metalness: 0.45, roughness: 0.35 });
+      const trackMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
+      const nogMat = new THREE.MeshStandardMaterial({ color: 0x0e7f6a, metalness: 0.4, roughness: 0.4 });
+
+      // Top & bottom tracks
+      const trackGeo = new THREE.BoxGeometry(bayWidth + 0.06, 0.035, depthM + 0.012);
+      const botTrack = new THREE.Mesh(trackGeo, trackMat);
+      botTrack.position.set(0, 0.0175, 0);
+      wallGroup.add(botTrack);
+      const topTrack = new THREE.Mesh(trackGeo, trackMat);
+      topTrack.position.set(0, H - 0.0175, 0);
+      wallGroup.add(topTrack);
+
+      // Studs across bay
+      const studGeo = makeCChannelGeometry(depthM, flangeM, thickM, H - 0.04);
+      const count = Math.max(2, Math.floor(bayWidth / spM) + 1);
+      const startX = -((count - 1) * spM) / 2;
+      for (let i = 0; i < count; i++) {
+        const x = startX + i * spM;
+        const m1 = new THREE.Mesh(studGeo, studMat);
+        m1.position.set(x, 0.02, 0);
+        wallGroup.add(m1);
+        if (!isSingle) {
+          const m2 = new THREE.Mesh(studGeo, studMat);
+          m2.rotation.y = Math.PI;
+          m2.position.set(x, 0.02, 0);
+          wallGroup.add(m2);
+        }
+      }
+
+      // Horizontal noggings every 1.0 m
+      const nogGeo = new THREE.BoxGeometry(bayWidth, 0.04, depthM * 0.85);
+      for (let y = 1.0; y < H - 0.2; y += 1.0) {
+        const nog = new THREE.Mesh(nogGeo, nogMat);
+        nog.position.set(0, y, 0);
+        wallGroup.add(nog);
+      }
+
+      // Cutaway Cladding layers
+      if (showCladding) {
+        const cladW = bayWidth * 0.52;
+        const fsMat = new THREE.MeshStandardMaterial({ color: 0xef4444, transparent: true, opacity: 0.26, side: THREE.DoubleSide });
+        const glsMat = new THREE.MeshStandardMaterial({ color: 0x00a0e6, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+        const s1 = new THREE.Mesh(new THREE.BoxGeometry(cladW, H - 0.02, 0.016), fsMat);
+        s1.position.set(-bayWidth * 0.24, H / 2, depthM / 2 + 0.012);
+        wallGroup.add(s1);
+        const s2 = new THREE.Mesh(new THREE.BoxGeometry(cladW, H - 0.02, 0.013), glsMat);
+        s2.position.set(bayWidth * 0.24, H / 2, -depthM / 2 - 0.011);
+        wallGroup.add(s2);
+      }
+
+      const hud = document.getElementById("sys-3d-hud");
+      if (hud) {
+        const modeTxt = isSingle ? "Single (1×)" : "Double (2×)";
+        hud.textContent = `Suprawall C${depthMm} · ${modeTxt} · @ ${spMm} mm · H = ${Math.round(H * 1000).toLocaleString()} mm`;
+      }
+      updateCamera();
+    };
+
+    window.set3DCam = function(preset) {
+      if (preset === "iso")   { theta = 0.65; phi = 1.15; radius = 4.6; }
+      if (preset === "front") { theta = 0.0;  phi = 1.52; radius = 4.5; }
+      if (preset === "top")   { theta = 0.0;  phi = 0.18; radius = 4.2; }
+      updateCamera();
+    };
+
+    window.toggle3DCladding = function() {
+      showCladding = !showCladding;
+      const btn = document.getElementById("btn-3d-clad");
+      if (btn) btn.textContent = showCladding ? "Hide Cladding" : "Show Cladding";
+      rebuild3DWall();
+    };
+
+    const dom = renderer.domElement;
+    dom.style.cursor = "grab";
+    dom.addEventListener("pointerdown", (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; dom.style.cursor = "grabbing"; });
+    window.addEventListener("pointerup", () => { isDragging = false; dom.style.cursor = "grab"; });
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      theta -= (e.clientX - prevX) * 0.008;
+      phi = Math.max(0.15, Math.min(Math.PI - 0.15, phi - (e.clientY - prevY) * 0.008));
+      prevX = e.clientX; prevY = e.clientY;
+      updateCamera();
+    });
+    dom.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      radius = Math.max(2.0, Math.min(9.0, radius + e.deltaY * 0.004));
+      updateCamera();
+    }, { passive: false });
+
+    const hInp = document.getElementById("s1-height");
+    if (hInp) hInp.addEventListener("input", () => rebuild3DWall());
+
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(() => {
+        const w = container.clientWidth || 700;
+        const h = container.clientHeight || 340;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }).observe(container);
+    }
+
+    rebuild3DWall();
+    (function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    })();
+  })();
 </script>
 </body></html>
