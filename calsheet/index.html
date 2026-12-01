@@ -1000,6 +1000,77 @@
   .stage.is-approved { box-shadow: 0 2px 10px rgba(26, 122, 60, 0.12); }
   .stage.is-rejected { box-shadow: 0 2px 10px rgba(220, 38, 38, 0.12); }
   .proc-dot.rej { background: #fdecec; color: #b91c1c; border-color: #ef4444; }
+  /* ══ Third-Party Design Review (Step 4) ══ */
+  .tp-panel {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #f8fafc;
+  }
+  .tp-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .tp-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .tp-roles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tp-role-btn {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11.5px; font-weight: 600;
+    padding: 4px 10px; border-radius: 6px;
+    border: 1px solid var(--border); background: #fff; color: var(--fg-muted);
+    cursor: pointer; transition: all .15s;
+  }
+  .tp-role-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tp-role-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tp-field label {
+    display: block; font-size: 10px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--fg-muted); margin-bottom: 4px;
+  }
+  .tp-field input {
+    width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: #fff; color: var(--fg); outline: none;
+  }
+  .tp-field input:focus { border-color: var(--accent); }
+
+  /* ══ Export Gate Blackout (Step 5) ══ */
+  .export-lock-banner {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    padding: 11px 14px; margin-bottom: 10px;
+    border-radius: 9px; border: 1px solid #cbd5e1;
+    background: #f1f5f9; color: #334155;
+    font-size: 12px;
+  }
+  .export-lock-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12.5px; font-weight: 700; color: #0f172a;
+  }
+  .export-gate-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .eg-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 600;
+    padding: 3px 8px; border-radius: 10px;
+    border: 1px solid #cbd5e1; background: #fff; color: #64748b;
+    cursor: pointer;
+  }
+  .eg-pill.pass { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+  .eg-pill.block { background: #fdecec; color: #b91c1c; border-color: #ef4444; }
+  .export-blackout {
+    opacity: 0.36;
+    filter: grayscale(0.9);
+    pointer-events: none;
+    user-select: none;
+    transition: opacity .2s, filter .2s;
+  }
+  @media (max-width: 640px) { .tp-grid { grid-template-columns: 1fr; } }
   details.ux-collapse {
     margin-top: 14px;
     border: 1px solid var(--border);
@@ -1268,7 +1339,7 @@
              ondrop="handleStdDrop(event)">
           <div class="std-dropzone-hdr">
             <div class="std-dropzone-title">
-              <span>🔒 Locked-In Project Standards</span>
+              <span>Locked-In Project Standards</span>
               <span id="std-locked-count" style="font-family:'JetBrains Mono',monospace;font-size:10px;padding:1px 7px;border-radius:10px;background:var(--accent-bg);color:var(--accent);">0 locked</span>
             </div>
             <div class="std-lock-actions">
@@ -1336,13 +1407,13 @@
     <div class="stage-signoff" id="so-bar-1">
       <div class="so-left">
         <span class="so-label">Stage 1 Sign-Off</span>
-        <span class="so-status pending" id="so-status-1">◌ Pending Review</span>
+        <span class="so-status pending" id="so-status-1">Pending Review</span>
         <span class="so-note" id="so-note-1"></span>
       </div>
       <div class="so-actions">
-        <button type="button" class="so-btn so-btn-approve" id="so-app-1" onclick="setStageDecision(1, 'approved')">✓ Approve</button>
-        <button type="button" class="so-btn so-btn-reject" id="so-rej-1" onclick="promptStageReject(1)">✕ Reject</button>
-        <button type="button" class="so-btn so-btn-clear" id="so-clr-1" onclick="clearStageDecision(1)" style="display:none;">↺ Clear</button>
+        <button type="button" class="so-btn so-btn-approve" id="so-app-1" onclick="setStageDecision(1, 'approved')">Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-1" onclick="promptStageReject(1)">Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-1" onclick="clearStageDecision(1)" style="display:none;">Clear</button>
       </div>
       <div class="so-reason-row" id="so-reason-row-1" style="display:none;">
         <input type="text" class="so-reason-input" id="so-reason-input-1" placeholder="Enter rejection reason / rework note..."
@@ -1577,13 +1648,13 @@
     <div class="stage-signoff" id="so-bar-2">
       <div class="so-left">
         <span class="so-label">Stage 2 Sign-Off</span>
-        <span class="so-status pending" id="so-status-2">◌ Pending Review</span>
+        <span class="so-status pending" id="so-status-2">Pending Review</span>
         <span class="so-note" id="so-note-2"></span>
       </div>
       <div class="so-actions">
-        <button type="button" class="so-btn so-btn-approve" id="so-app-2" onclick="setStageDecision(2, 'approved')">✓ Approve</button>
-        <button type="button" class="so-btn so-btn-reject" id="so-rej-2" onclick="promptStageReject(2)">✕ Reject</button>
-        <button type="button" class="so-btn so-btn-clear" id="so-clr-2" onclick="clearStageDecision(2)" style="display:none;">↺ Clear</button>
+        <button type="button" class="so-btn so-btn-approve" id="so-app-2" onclick="setStageDecision(2, 'approved')">Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-2" onclick="promptStageReject(2)">Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-2" onclick="clearStageDecision(2)" style="display:none;">Clear</button>
       </div>
       <div class="so-reason-row" id="so-reason-row-2" style="display:none;">
         <input type="text" class="so-reason-input" id="so-reason-input-2" placeholder="Enter rejection reason / rework note..."
@@ -2848,13 +2919,13 @@ tr:nth-child(even) td{background:#fafbfc}
     <div class="stage-signoff" id="so-bar-3">
       <div class="so-left">
         <span class="so-label">Stage 3 Sign-Off</span>
-        <span class="so-status pending" id="so-status-3">◌ Pending Review</span>
+        <span class="so-status pending" id="so-status-3">Pending Review</span>
         <span class="so-note" id="so-note-3"></span>
       </div>
       <div class="so-actions">
-        <button type="button" class="so-btn so-btn-approve" id="so-app-3" onclick="setStageDecision(3, 'approved')">✓ Approve</button>
-        <button type="button" class="so-btn so-btn-reject" id="so-rej-3" onclick="promptStageReject(3)">✕ Reject</button>
-        <button type="button" class="so-btn so-btn-clear" id="so-clr-3" onclick="clearStageDecision(3)" style="display:none;">↺ Clear</button>
+        <button type="button" class="so-btn so-btn-approve" id="so-app-3" onclick="setStageDecision(3, 'approved')">Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-3" onclick="promptStageReject(3)">Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-3" onclick="clearStageDecision(3)" style="display:none;">Clear</button>
       </div>
       <div class="so-reason-row" id="so-reason-row-3" style="display:none;">
         <input type="text" class="so-reason-input" id="so-reason-input-3" placeholder="Enter rejection reason / rework note..."
@@ -2932,16 +3003,59 @@ tr:nth-child(even) td{background:#fafbfc}
       <span class="std-pill">Gypsum Construction Handbook Ch.2</span>
       <span class="std-pill">HAS Expansion Anchor data</span>
     </div>
+    <!-- Third-Party Design Review -->
+    <div class="tp-panel" id="tp-panel">
+      <div class="tp-hdr">
+        <span class="tp-title">Third-Party Design Review</span>
+        <span style="font-size:11px;color:var(--fg-muted);" id="tp-summary-label">Optional independent reviewer</span>
+      </div>
+      <div class="tp-roles" id="tp-roles">
+        <button type="button" class="tp-role-btn" data-role="PMC" onclick="selectTpRole(this)">PMC</button>
+        <button type="button" class="tp-role-btn" data-role="Consultancy" onclick="selectTpRole(this)">Consultancy</button>
+        <button type="button" class="tp-role-btn" data-role="Owner's Engineer" onclick="selectTpRole(this)">Owner's Engineer</button>
+        <button type="button" class="tp-role-btn" data-role="Accredited Checker" onclick="selectTpRole(this)">Accredited Checker</button>
+        <button type="button" class="tp-role-btn" data-role="Custom" onclick="selectTpRole(this)">Custom</button>
+      </div>
+      <div class="tp-grid">
+        <div class="tp-field" id="tp-custom-role-wrap" style="display:none;grid-column:1/-1;">
+          <label>Custom Role Title</label>
+          <input id="tp-custom-role" type="text" placeholder="e.g. Independent Peer Reviewer" oninput="saveTpData()" />
+        </div>
+        <div class="tp-field">
+          <label>Organization / Firm</label>
+          <input id="tp-firm" type="text" list="tp-firm-list" placeholder="Select or type firm (e.g. Arup, Jacobs, Turner &amp; Townsend)" oninput="saveTpData()" />
+          <datalist id="tp-firm-list">
+            <option value="Arup"></option>
+            <option value="Jacobs"></option>
+            <option value="WSP"></option>
+            <option value="Meinhardt"></option>
+            <option value="Turner &amp; Townsend"></option>
+            <option value="AECOM"></option>
+            <option value="Mace"></option>
+            <option value="AWP"></option>
+          </datalist>
+        </div>
+        <div class="tp-field">
+          <label>Inspector Name / PE No.</label>
+          <input id="tp-inspector" type="text" placeholder="e.g. Ir. John Tan (PE 12345)" oninput="saveTpData()" />
+        </div>
+        <div class="tp-field" style="grid-column:1/-1;">
+          <label>Review / Submittal Reference</label>
+          <input id="tp-ref" type="text" placeholder="e.g. RFI-042 / Structural Peer Review Rev 01" oninput="saveTpData()" />
+        </div>
+      </div>
+    </div>
+
     <div class="stage-signoff" id="so-bar-4">
       <div class="so-left">
         <span class="so-label">Stage 4 Sign-Off</span>
-        <span class="so-status pending" id="so-status-4">◌ Pending Review</span>
+        <span class="so-status pending" id="so-status-4">Pending Review</span>
         <span class="so-note" id="so-note-4"></span>
       </div>
       <div class="so-actions">
-        <button type="button" class="so-btn so-btn-approve" id="so-app-4" onclick="setStageDecision(4, 'approved')">✓ Approve</button>
-        <button type="button" class="so-btn so-btn-reject" id="so-rej-4" onclick="promptStageReject(4)">✕ Reject</button>
-        <button type="button" class="so-btn so-btn-clear" id="so-clr-4" onclick="clearStageDecision(4)" style="display:none;">↺ Clear</button>
+        <button type="button" class="so-btn so-btn-approve" id="so-app-4" onclick="setStageDecision(4, 'approved')">Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-4" onclick="promptStageReject(4)">Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-4" onclick="clearStageDecision(4)" style="display:none;">Clear</button>
       </div>
       <div class="so-reason-row" id="so-reason-row-4" style="display:none;">
         <input type="text" class="so-reason-input" id="so-reason-input-4" placeholder="Enter rejection reason / rework note..."
@@ -3002,8 +3116,22 @@ tr:nth-child(even) td{background:#fafbfc}
         <span style="background:var(--ok)"></span>Export Calculation Report / Xuất báo cáo tính toán
       </div>
 
+      <!-- Export Gate Lock Banner -->
+      <div id="export-lock-banner" class="export-lock-banner">
+        <div>
+          <div class="export-lock-title">Export Locked — Complete All 4 Gates to Enable</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px;" id="export-lock-sub">Export unlocks once Gates 1–4 pass and no stage is rejected.</div>
+        </div>
+        <div class="export-gate-pills" id="export-gate-pills">
+          <button type="button" class="eg-pill" id="eg-1" onclick="scrollToStep(1)">Gate 1</button>
+          <button type="button" class="eg-pill" id="eg-2" onclick="scrollToStep(2)">Gate 2</button>
+          <button type="button" class="eg-pill" id="eg-3" onclick="scrollToStep(3)">Gate 3</button>
+          <button type="button" class="eg-pill" id="eg-4" onclick="scrollToStep(4)">Gate 4</button>
+        </div>
+      </div>
+
       <!-- GUI Export Form -->
-      <div id="export-form" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px;">
+      <div id="export-form" class="export-blackout" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px;">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
           <div>
             <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">Project / Dự án <span style="color:var(--accent)">*</span></label>
@@ -3026,7 +3154,7 @@ tr:nth-child(even) td{background:#fafbfc}
               style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--fg);outline:none;" />
           </div>
         </div>
-        <button onclick="exportReport()" style="display:flex;align-items:center;gap:8px;padding:10px 20px;background:var(--ok);color:#fff;border:none;border-radius:7px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s;">
+        <button id="export-rpt-btn" onclick="exportReport()" disabled style="display:flex;align-items:center;gap:8px;padding:10px 20px;background:var(--ok);color:#fff;border:none;border-radius:7px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s;">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M8 1v8M5 6l3 3 3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           Export Calculation Report
         </button>
@@ -3057,13 +3185,13 @@ tr:nth-child(even) td{background:#fafbfc}
     <div class="stage-signoff" id="so-bar-5">
       <div class="so-left">
         <span class="so-label">Stage 5 Sign-Off</span>
-        <span class="so-status pending" id="so-status-5">◌ Pending Review</span>
+        <span class="so-status pending" id="so-status-5">Pending Review</span>
         <span class="so-note" id="so-note-5"></span>
       </div>
       <div class="so-actions">
-        <button type="button" class="so-btn so-btn-approve" id="so-app-5" onclick="setStageDecision(5, 'approved')">✓ Approve</button>
-        <button type="button" class="so-btn so-btn-reject" id="so-rej-5" onclick="promptStageReject(5)">✕ Reject</button>
-        <button type="button" class="so-btn so-btn-clear" id="so-clr-5" onclick="clearStageDecision(5)" style="display:none;">↺ Clear</button>
+        <button type="button" class="so-btn so-btn-approve" id="so-app-5" onclick="setStageDecision(5, 'approved')">Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-5" onclick="promptStageReject(5)">Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-5" onclick="clearStageDecision(5)" style="display:none;">Clear</button>
       </div>
       <div class="so-reason-row" id="so-reason-row-5" style="display:none;">
         <input type="text" class="so-reason-input" id="so-reason-input-5" placeholder="Enter rejection reason / rework note..."
@@ -3137,6 +3265,7 @@ tr:nth-child(even) td{background:#fafbfc}
     <div class="sb-row"><span class="sb-key">Country</span><span class="sb-val" id="sb-country">—</span></div>
     <div class="sb-row"><span class="sb-key">System</span><span class="sb-val" id="sb-sys">C51 @ 305</span></div>
     <div class="sb-row"><span class="sb-key">Locked Stds</span><span class="sb-val" id="sb-stds" style="font-family:'JetBrains Mono',monospace;font-size:10px;">—</span></div>
+    <div class="sb-row"><span class="sb-key">3rd Party</span><span class="sb-val" id="sb-tp" style="font-size:10.5px;">—</span></div>
   </div>
 
   <!-- Structural Checks -->
@@ -3368,7 +3497,7 @@ tr:nth-child(even) td{background:#fafbfc}
       } else {
         listEl.innerHTML = items.map((s) => {
           const safe = s.code.replace(/'/g, "\\'");
-          return `<span class="std-locked-chip" title="${s.label || s.code}">🔒 ${s.code}<button type="button" aria-label="Remove ${s.code}" onclick="unlockStandard('${safe}')">×</button></span>`;
+          return `<span class="std-locked-chip" title="${s.label || s.code}">${s.code}<button type="button" aria-label="Remove ${s.code}" onclick="unlockStandard('${safe}')">×</button></span>`;
         }).join("");
       }
     }
@@ -3538,16 +3667,16 @@ tr:nth-child(even) td{background:#fafbfc}
 
       if (dec && dec.status === "approved") {
         approvedCount++;
-        if (stEl) { stEl.className = "so-status approved"; stEl.textContent = "✓ Approved · " + dec.ts; }
+        if (stEl) { stEl.className = "so-status approved"; stEl.textContent = "Approved · " + dec.ts; }
         if (noteEl) noteEl.textContent = "";
-        if (pd) { pd.classList.remove("rej"); pd.classList.add("done"); pd.textContent = "✓"; }
+        if (pd) { pd.classList.remove("rej"); pd.classList.add("done"); pd.textContent = "OK"; }
       } else if (dec && dec.status === "rejected") {
         rejectedCount++;
-        if (stEl) { stEl.className = "so-status rejected"; stEl.textContent = "✕ Rejected · " + dec.ts; }
+        if (stEl) { stEl.className = "so-status rejected"; stEl.textContent = "Rejected · " + dec.ts; }
         if (noteEl) noteEl.textContent = dec.reason ? ("Reason: " + dec.reason) : "";
-        if (pd) { pd.classList.remove("done"); pd.classList.add("rej"); pd.textContent = "✕"; }
+        if (pd) { pd.classList.remove("done"); pd.classList.add("rej"); pd.textContent = "!"; }
       } else {
-        if (stEl) { stEl.className = "so-status pending"; stEl.textContent = "◌ Pending Review"; }
+        if (stEl) { stEl.className = "so-status pending"; stEl.textContent = "Pending Review"; }
         if (noteEl) noteEl.textContent = "";
         if (pd) { pd.classList.remove("rej"); }
       }
@@ -3568,5 +3697,112 @@ tr:nth-child(even) td{background:#fafbfc}
     }
   }
   syncStageSignoffs();
+
+  /* ══ THIRD-PARTY REVIEWER & EXPORT GATE LOCK ENGINE ══ */
+  const _TP_KEY = "knauf_suprawall_3rdparty_v1";
+  window._tpData = { role: "", customRole: "", firm: "", inspector: "", ref: "" };
+  try {
+    const savedTp = localStorage.getItem(_TP_KEY);
+    if (savedTp) window._tpData = Object.assign(window._tpData, JSON.parse(savedTp) || {});
+  } catch (e) {}
+
+  function getActiveTpRole() {
+    if (!window._tpData) return "";
+    return window._tpData.role === "Custom" ? (window._tpData.customRole || "Custom").trim() : (window._tpData.role || "");
+  }
+
+  function selectTpRole(btn) {
+    const role = btn.dataset.role || "";
+    window._tpData.role = window._tpData.role === role ? "" : role;
+    document.querySelectorAll("#tp-roles .tp-role-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.role === window._tpData.role);
+    });
+    const cw = document.getElementById("tp-custom-role-wrap");
+    if (cw) cw.style.display = window._tpData.role === "Custom" ? "block" : "none";
+    saveTpData();
+  }
+
+  function saveTpData() {
+    window._tpData.customRole = (document.getElementById("tp-custom-role")?.value || "").trim();
+    window._tpData.firm = (document.getElementById("tp-firm")?.value || "").trim();
+    window._tpData.inspector = (document.getElementById("tp-inspector")?.value || "").trim();
+    window._tpData.ref = (document.getElementById("tp-ref")?.value || "").trim();
+    try { localStorage.setItem(_TP_KEY, JSON.stringify(window._tpData)); } catch (e) {}
+    syncTpUI();
+  }
+
+  function syncTpUI() {
+    const role = getActiveTpRole();
+    const firm = window._tpData.firm || "";
+    const label = [role, firm ? `(${firm})` : ""].filter(Boolean).join(" ");
+    const sumEl = document.getElementById("tp-summary-label");
+    if (sumEl) sumEl.textContent = label || "Optional independent reviewer";
+    const sbTp = document.getElementById("sb-tp");
+    if (sbTp) sbTp.textContent = label || "—";
+
+    const st4 = document.getElementById("so-status-4");
+    const dec4 = (window._stageDecisions || {})[4];
+    if (st4 && dec4 && label) {
+      const prefix = dec4.status === "approved" ? "Approved" : "Rejected";
+      st4.textContent = `${prefix} · ${label} · ${dec4.ts}`;
+    }
+  }
+
+  function initTpUI() {
+    document.querySelectorAll("#tp-roles .tp-role-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.role === window._tpData.role);
+    });
+    const cw = document.getElementById("tp-custom-role-wrap");
+    if (cw) cw.style.display = window._tpData.role === "Custom" ? "block" : "none";
+    if (document.getElementById("tp-custom-role")) document.getElementById("tp-custom-role").value = window._tpData.customRole || "";
+    if (document.getElementById("tp-firm")) document.getElementById("tp-firm").value = window._tpData.firm || "";
+    if (document.getElementById("tp-inspector")) document.getElementById("tp-inspector").value = window._tpData.inspector || "";
+    if (document.getElementById("tp-ref")) document.getElementById("tp-ref").value = window._tpData.ref || "";
+    syncTpUI();
+  }
+
+  function syncExportLock() {
+    let allGatesPass = true;
+    let hasRejected = false;
+    for (let i = 1; i <= 4; i++) {
+      const pg = document.getElementById("pg" + i);
+      const isPass = !!(pg && pg.classList.contains("open"));
+      const dec = (window._stageDecisions || {})[i];
+      const isRej = !!(dec && dec.status === "rejected");
+      if (!isPass) allGatesPass = false;
+      if (isRej) hasRejected = true;
+
+      const eg = document.getElementById("eg-" + i);
+      if (eg) {
+        eg.classList.toggle("pass", isPass && !isRej);
+        eg.classList.toggle("block", isRej);
+        eg.textContent = "Gate " + i + (isRej ? " (Rejected)" : isPass ? " (Pass)" : " (Pending)");
+      }
+    }
+    const unlocked = allGatesPass && !hasRejected;
+    const form = document.getElementById("export-form");
+    const btn = document.getElementById("export-rpt-btn");
+    const banner = document.getElementById("export-lock-banner");
+    if (form) form.classList.toggle("export-blackout", !unlocked);
+    if (btn) btn.disabled = !unlocked;
+    if (banner) banner.style.display = unlocked ? "none" : "flex";
+  }
+
+  const _origSyncStageSignoffs = syncStageSignoffs;
+  syncStageSignoffs = function() {
+    _origSyncStageSignoffs();
+    syncTpUI();
+    syncExportLock();
+  };
+
+  (function initExportGateObserver() {
+    const obs = new MutationObserver(syncExportLock);
+    for (let i = 1; i <= 4; i++) {
+      const pg = document.getElementById("pg" + i);
+      if (pg) obs.observe(pg, { attributes: true, attributeFilter: ["class"] });
+    }
+    initTpUI();
+    syncExportLock();
+  })();
 </script>
 </body></html>
