@@ -943,6 +943,63 @@
   .proc-step-btn:hover { background: var(--accent-bg); }
   .proc-step-btn.active-step { background: var(--accent-bg); }
   .proc-step-btn.active-step .proc-label { color: var(--accent); font-weight: 700; }
+  /* ══ Stage Approve / Reject Sign-Off ══ */
+  .stage-signoff {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .so-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .so-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+  .so-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px; font-weight: 700;
+    padding: 3px 9px; border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg); color: var(--fg-muted);
+  }
+  .so-status.approved { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+  .so-status.rejected { background: #fdecec; color: #b91c1c; border-color: #ef4444; }
+  .so-note { font-size: 11px; color: #b91c1c; font-style: italic; }
+  .so-actions { display: flex; align-items: center; gap: 6px; }
+  .so-btn {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11.5px; font-weight: 600;
+    padding: 5px 11px; border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #fff; color: var(--fg);
+    cursor: pointer; transition: all .15s;
+  }
+  .so-btn-approve:hover, .so-btn-approve.active {
+    background: var(--ok); color: #fff; border-color: var(--ok);
+  }
+  .so-btn-reject:hover, .so-btn-reject.active {
+    background: #dc2626; color: #fff; border-color: #dc2626;
+  }
+  .so-btn-clear { font-size: 11px; color: var(--fg-muted); }
+  .so-btn-clear:hover { border-color: var(--accent); color: var(--accent); }
+  .so-reason-row {
+    width: 100%;
+    display: flex; align-items: center; gap: 6px; margin-top: 6px;
+  }
+  .so-reason-input {
+    flex: 1; padding: 6px 10px; font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    border: 1.5px solid #ef4444; border-radius: 6px;
+    background: #fff; color: var(--fg); outline: none;
+  }
+  .stage.is-approved { box-shadow: 0 2px 10px rgba(26, 122, 60, 0.12); }
+  .stage.is-rejected { box-shadow: 0 2px 10px rgba(220, 38, 38, 0.12); }
+  .proc-dot.rej { background: #fdecec; color: #b91c1c; border-color: #ef4444; }
   details.ux-collapse {
     margin-top: 14px;
     border: 1px solid var(--border);
@@ -1093,6 +1150,7 @@
     </div>
     <div class="topbar-actions">
       <span class="tb-pill" id="tb-gate-summary">0 / 4 Gates Passed</span>
+      <span class="tb-pill" id="tb-signoff-summary">0 / 5 Approved</span>
       <button type="button" class="tb-btn" onclick="resetWorkflow()" title="Clear project inputs">Reset</button>
       <button type="button" class="tb-btn tb-btn-primary" onclick="jumpNextPending()">Next Step →</button>
     </div>
@@ -1275,6 +1333,24 @@
 
   </div>
 
+    <div class="stage-signoff" id="so-bar-1">
+      <div class="so-left">
+        <span class="so-label">Stage 1 Sign-Off</span>
+        <span class="so-status pending" id="so-status-1">◌ Pending Review</span>
+        <span class="so-note" id="so-note-1"></span>
+      </div>
+      <div class="so-actions">
+        <button type="button" class="so-btn so-btn-approve" id="so-app-1" onclick="setStageDecision(1, 'approved')">✓ Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-1" onclick="promptStageReject(1)">✕ Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-1" onclick="clearStageDecision(1)" style="display:none;">↺ Clear</button>
+      </div>
+      <div class="so-reason-row" id="so-reason-row-1" style="display:none;">
+        <input type="text" class="so-reason-input" id="so-reason-input-1" placeholder="Enter rejection reason / rework note..."
+               onkeydown="if(event.key==='Enter'){event.preventDefault();confirmStageReject(1);}" />
+        <button type="button" class="so-btn so-btn-reject active" onclick="confirmStageReject(1)">Confirm Reject</button>
+        <button type="button" class="so-btn so-btn-clear" onclick="document.getElementById('so-reason-row-1').style.display='none'">Cancel</button>
+      </div>
+    </div>
   </div><!-- /.stage--user -->
 
   <div class="gate" id="gate-1">
@@ -1498,6 +1574,24 @@
       </div>
     </div>
 
+    <div class="stage-signoff" id="so-bar-2">
+      <div class="so-left">
+        <span class="so-label">Stage 2 Sign-Off</span>
+        <span class="so-status pending" id="so-status-2">◌ Pending Review</span>
+        <span class="so-note" id="so-note-2"></span>
+      </div>
+      <div class="so-actions">
+        <button type="button" class="so-btn so-btn-approve" id="so-app-2" onclick="setStageDecision(2, 'approved')">✓ Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-2" onclick="promptStageReject(2)">✕ Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-2" onclick="clearStageDecision(2)" style="display:none;">↺ Clear</button>
+      </div>
+      <div class="so-reason-row" id="so-reason-row-2" style="display:none;">
+        <input type="text" class="so-reason-input" id="so-reason-input-2" placeholder="Enter rejection reason / rework note..."
+               onkeydown="if(event.key==='Enter'){event.preventDefault();confirmStageReject(2);}" />
+        <button type="button" class="so-btn so-btn-reject active" onclick="confirmStageReject(2)">Confirm Reject</button>
+        <button type="button" class="so-btn so-btn-clear" onclick="document.getElementById('so-reason-row-2').style.display='none'">Cancel</button>
+      </div>
+    </div>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -2751,6 +2845,24 @@ tr:nth-child(even) td{background:#fafbfc}
       <span style="flex-shrink:0;">ℹ</span>
       <span>The engine auto-resolves Vietnamese/English column name variants (e.g. "My" / "Moment My" / "Momen My"). If a column is not found, the error message prints the actual headers so you can add the alias.</span>
     </div>
+    <div class="stage-signoff" id="so-bar-3">
+      <div class="so-left">
+        <span class="so-label">Stage 3 Sign-Off</span>
+        <span class="so-status pending" id="so-status-3">◌ Pending Review</span>
+        <span class="so-note" id="so-note-3"></span>
+      </div>
+      <div class="so-actions">
+        <button type="button" class="so-btn so-btn-approve" id="so-app-3" onclick="setStageDecision(3, 'approved')">✓ Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-3" onclick="promptStageReject(3)">✕ Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-3" onclick="clearStageDecision(3)" style="display:none;">↺ Clear</button>
+      </div>
+      <div class="so-reason-row" id="so-reason-row-3" style="display:none;">
+        <input type="text" class="so-reason-input" id="so-reason-input-3" placeholder="Enter rejection reason / rework note..."
+               onkeydown="if(event.key==='Enter'){event.preventDefault();confirmStageReject(3);}" />
+        <button type="button" class="so-btn so-btn-reject active" onclick="confirmStageReject(3)">Confirm Reject</button>
+        <button type="button" class="so-btn so-btn-clear" onclick="document.getElementById('so-reason-row-3').style.display='none'">Cancel</button>
+      </div>
+    </div>
   </div>
 
   <div class="gate" id="gate-3">
@@ -2819,6 +2931,24 @@ tr:nth-child(even) td{background:#fafbfc}
       <span class="std-pill">AISC 360-16</span>
       <span class="std-pill">Gypsum Construction Handbook Ch.2</span>
       <span class="std-pill">HAS Expansion Anchor data</span>
+    </div>
+    <div class="stage-signoff" id="so-bar-4">
+      <div class="so-left">
+        <span class="so-label">Stage 4 Sign-Off</span>
+        <span class="so-status pending" id="so-status-4">◌ Pending Review</span>
+        <span class="so-note" id="so-note-4"></span>
+      </div>
+      <div class="so-actions">
+        <button type="button" class="so-btn so-btn-approve" id="so-app-4" onclick="setStageDecision(4, 'approved')">✓ Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-4" onclick="promptStageReject(4)">✕ Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-4" onclick="clearStageDecision(4)" style="display:none;">↺ Clear</button>
+      </div>
+      <div class="so-reason-row" id="so-reason-row-4" style="display:none;">
+        <input type="text" class="so-reason-input" id="so-reason-input-4" placeholder="Enter rejection reason / rework note..."
+               onkeydown="if(event.key==='Enter'){event.preventDefault();confirmStageReject(4);}" />
+        <button type="button" class="so-btn so-btn-reject active" onclick="confirmStageReject(4)">Confirm Reject</button>
+        <button type="button" class="so-btn so-btn-clear" onclick="document.getElementById('so-reason-row-4').style.display='none'">Cancel</button>
+      </div>
     </div>
   </div>
 
@@ -2922,6 +3052,24 @@ tr:nth-child(even) td{background:#fafbfc}
           <div style="font-size:11px;font-weight:700;color:var(--ok);margin-bottom:4px;">IV. Conclusion</div>
           <div style="font-size:11px;color:var(--fg-muted);line-height:1.5;">PASS / FAIL verdict · Summary tile · Disclaimer (EN + VN) · Print-to-PDF ready</div>
         </div>
+      </div>
+    </div>
+    <div class="stage-signoff" id="so-bar-5">
+      <div class="so-left">
+        <span class="so-label">Stage 5 Sign-Off</span>
+        <span class="so-status pending" id="so-status-5">◌ Pending Review</span>
+        <span class="so-note" id="so-note-5"></span>
+      </div>
+      <div class="so-actions">
+        <button type="button" class="so-btn so-btn-approve" id="so-app-5" onclick="setStageDecision(5, 'approved')">✓ Approve</button>
+        <button type="button" class="so-btn so-btn-reject" id="so-rej-5" onclick="promptStageReject(5)">✕ Reject</button>
+        <button type="button" class="so-btn so-btn-clear" id="so-clr-5" onclick="clearStageDecision(5)" style="display:none;">↺ Clear</button>
+      </div>
+      <div class="so-reason-row" id="so-reason-row-5" style="display:none;">
+        <input type="text" class="so-reason-input" id="so-reason-input-5" placeholder="Enter rejection reason / rework note..."
+               onkeydown="if(event.key==='Enter'){event.preventDefault();confirmStageReject(5);}" />
+        <button type="button" class="so-btn so-btn-reject active" onclick="confirmStageReject(5)">Confirm Reject</button>
+        <button type="button" class="so-btn so-btn-clear" onclick="document.getElementById('so-reason-row-5').style.display='none'">Cancel</button>
       </div>
     </div>
   </div>
@@ -3162,6 +3310,7 @@ tr:nth-child(even) td{background:#fafbfc}
     if (p) { p.value = ""; p.dispatchEvent(new Event("input", { bubbles: true })); }
     if (c) { c.value = ""; c.dispatchEvent(new Event("input", { bubbles: true })); }
     if (h) { h.value = "3200"; h.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (typeof clearAllStageDecisions === "function") clearAllStageDecisions();
     scrollToStep(1);
   }
   (function initUxEnhancements() {
@@ -3304,5 +3453,120 @@ tr:nth-child(even) td{background:#fafbfc}
       if (txt) lockStandard(txt, txt);
     }
   }
+
+  /* ══ STAGE APPROVE / REJECT SIGN-OFF ENGINE ══ */
+  const _SO_KEY = "knauf_suprawall_signoffs_v1";
+  window._stageDecisions = {};
+  try {
+    const saved = localStorage.getItem(_SO_KEY);
+    if (saved) window._stageDecisions = JSON.parse(saved) || {};
+  } catch (e) {}
+
+  function saveStageDecisions() {
+    try { localStorage.setItem(_SO_KEY, JSON.stringify(window._stageDecisions || {})); } catch (e) {}
+  }
+
+  function setStageDecision(step, status, reason) {
+    window._stageDecisions[step] = {
+      status,
+      reason: reason || "",
+      ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    };
+    const rRow = document.getElementById("so-reason-row-" + step);
+    if (rRow) rRow.style.display = "none";
+    saveStageDecisions();
+    syncStageSignoffs();
+  }
+
+  function promptStageReject(step) {
+    const rRow = document.getElementById("so-reason-row-" + step);
+    const inp = document.getElementById("so-reason-input-" + step);
+    if (rRow) {
+      rRow.style.display = rRow.style.display === "none" ? "flex" : "none";
+      if (rRow.style.display === "flex" && inp) inp.focus();
+    }
+  }
+
+  function confirmStageReject(step) {
+    const inp = document.getElementById("so-reason-input-" + step);
+    const reason = inp ? inp.value.trim() : "";
+    setStageDecision(step, "rejected", reason);
+  }
+
+  function clearStageDecision(step) {
+    delete window._stageDecisions[step];
+    const inp = document.getElementById("so-reason-input-" + step);
+    if (inp) inp.value = "";
+    const rRow = document.getElementById("so-reason-row-" + step);
+    if (rRow) rRow.style.display = "none";
+    saveStageDecisions();
+    syncStageSignoffs();
+  }
+
+  function clearAllStageDecisions() {
+    window._stageDecisions = {};
+    for (let i = 1; i <= 5; i++) {
+      const inp = document.getElementById("so-reason-input-" + i);
+      if (inp) inp.value = "";
+      const rRow = document.getElementById("so-reason-row-" + i);
+      if (rRow) rRow.style.display = "none";
+    }
+    saveStageDecisions();
+    syncStageSignoffs();
+  }
+
+  function syncStageSignoffs() {
+    let approvedCount = 0;
+    let rejectedCount = 0;
+    for (let i = 1; i <= 5; i++) {
+      const dec = (window._stageDecisions || {})[i];
+      const card = document.getElementById("step-" + i);
+      const stEl = document.getElementById("so-status-" + i);
+      const noteEl = document.getElementById("so-note-" + i);
+      const appBtn = document.getElementById("so-app-" + i);
+      const rejBtn = document.getElementById("so-rej-" + i);
+      const clrBtn = document.getElementById("so-clr-" + i);
+      const pd = document.getElementById("pd" + i);
+
+      if (card) {
+        card.classList.toggle("is-approved", !!(dec && dec.status === "approved"));
+        card.classList.toggle("is-rejected", !!(dec && dec.status === "rejected"));
+      }
+      if (appBtn) appBtn.classList.toggle("active", !!(dec && dec.status === "approved"));
+      if (rejBtn) rejBtn.classList.toggle("active", !!(dec && dec.status === "rejected"));
+      if (clrBtn) clrBtn.style.display = dec ? "inline-flex" : "none";
+
+      if (dec && dec.status === "approved") {
+        approvedCount++;
+        if (stEl) { stEl.className = "so-status approved"; stEl.textContent = "✓ Approved · " + dec.ts; }
+        if (noteEl) noteEl.textContent = "";
+        if (pd) { pd.classList.remove("rej"); pd.classList.add("done"); pd.textContent = "✓"; }
+      } else if (dec && dec.status === "rejected") {
+        rejectedCount++;
+        if (stEl) { stEl.className = "so-status rejected"; stEl.textContent = "✕ Rejected · " + dec.ts; }
+        if (noteEl) noteEl.textContent = dec.reason ? ("Reason: " + dec.reason) : "";
+        if (pd) { pd.classList.remove("done"); pd.classList.add("rej"); pd.textContent = "✕"; }
+      } else {
+        if (stEl) { stEl.className = "so-status pending"; stEl.textContent = "◌ Pending Review"; }
+        if (noteEl) noteEl.textContent = "";
+        if (pd) { pd.classList.remove("rej"); }
+      }
+    }
+    const pill = document.getElementById("tb-signoff-summary");
+    if (pill) {
+      if (rejectedCount > 0) {
+        pill.textContent = approvedCount + " / 5 Approved · " + rejectedCount + " Rejected";
+        pill.style.background = "#fdecec";
+        pill.style.color = "#b91c1c";
+        pill.style.borderColor = "#ef4444";
+      } else {
+        pill.textContent = approvedCount + " / 5 Approved";
+        pill.style.background = approvedCount === 5 ? "var(--ok-bg)" : "var(--accent-bg)";
+        pill.style.color = approvedCount === 5 ? "var(--ok)" : "var(--accent)";
+        pill.style.borderColor = approvedCount === 5 ? "var(--ok)" : "#c5dcf5";
+      }
+    }
+  }
+  syncStageSignoffs();
 </script>
 </body></html>
