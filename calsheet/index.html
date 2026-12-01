@@ -1319,8 +1319,7 @@
         <option value="">Select Project...</option>
       </select>
       <a href="admin.html" target="_blank" rel="noopener" class="tb-btn" style="text-decoration:none;display:inline-flex;align-items:center;">Admin CP ↗</a>
-      <span class="tb-pill" id="tb-gate-summary">0 / 4 Gates Passed</span>
-      <span class="tb-pill" id="tb-signoff-summary">0 / 5 Approved</span>
+      <span class="tb-pill" id="tb-progress-pill">Gates 0/4 · Approved 0/5</span>
       <button type="button" class="tb-btn" onclick="resetWorkflow()" title="Clear project inputs">Reset</button>
       <button type="button" class="tb-btn tb-btn-primary" onclick="jumpNextPending()">Next Step →</button>
     </div>
@@ -3745,18 +3744,8 @@ tr:nth-child(even) td{background:#fafbfc}
     scrollToStep(1);
   }
   (function initUxEnhancements() {
-    const pill = document.getElementById("tb-gate-summary");
     function syncGatePill() {
-      if (!pill) return;
-      let passed = 0;
-      for (let i = 1; i <= 4; i++) {
-        const pg = document.getElementById("pg" + i);
-        if (pg && pg.classList.contains("open")) passed++;
-      }
-      pill.textContent = passed + " / 4 Gates Passed";
-      pill.style.background = passed === 4 ? "var(--ok-bg)" : "var(--accent-bg)";
-      pill.style.color = passed === 4 ? "var(--ok)" : "var(--accent)";
-      pill.style.borderColor = passed === 4 ? "var(--ok)" : "#c5dcf5";
+      if (typeof syncUnifiedTopbarPill === "function") syncUnifiedTopbarPill();
     }
     const obs = new MutationObserver(syncGatePill);
     for (let i = 1; i <= 4; i++) {
@@ -3984,6 +3973,7 @@ tr:nth-child(even) td{background:#fafbfc}
     saveStageDecisions();
     recordApprovalEvent(step, status === "approved" ? "Approved" : "Rejected", reason);
     syncStageSignoffs();
+  syncUnifiedTopbarPill();
   renderApprovalLog();
   }
 
@@ -4028,6 +4018,38 @@ tr:nth-child(even) td{background:#fafbfc}
     syncStageSignoffs();
   }
 
+  function syncUnifiedTopbarPill() {
+    const pill = document.getElementById("tb-progress-pill");
+    if (!pill) return;
+    let gatesPassed = 0;
+    for (let i = 1; i <= 4; i++) {
+      const pg = document.getElementById("pg" + i);
+      if (pg && pg.classList.contains("open")) gatesPassed++;
+    }
+    let approvedCount = 0, rejectedCount = 0;
+    for (let i = 1; i <= 5; i++) {
+      const dec = (window._stageDecisions || {})[i];
+      if (dec && dec.status === "approved") approvedCount++;
+      if (dec && dec.status === "rejected") rejectedCount++;
+    }
+    if (rejectedCount > 0) {
+      pill.textContent = `Gates ${gatesPassed}/4 · ${approvedCount}/5 OK · ${rejectedCount} Rej`;
+      pill.style.background = "#fdecec";
+      pill.style.color = "#b91c1c";
+      pill.style.borderColor = "#ef4444";
+    } else if (gatesPassed === 4 || approvedCount === 5) {
+      pill.textContent = `Gates ${gatesPassed}/4 · Approved ${approvedCount}/5`;
+      pill.style.background = "var(--ok-bg)";
+      pill.style.color = "var(--ok)";
+      pill.style.borderColor = "var(--ok)";
+    } else {
+      pill.textContent = `Gates ${gatesPassed}/4 · Approved ${approvedCount}/5`;
+      pill.style.background = "var(--accent-bg)";
+      pill.style.color = "var(--accent)";
+      pill.style.borderColor = "#c5dcf5";
+    }
+  }
+
   function syncStageSignoffs() {
     let approvedCount = 0;
     let rejectedCount = 0;
@@ -4065,20 +4087,7 @@ tr:nth-child(even) td{background:#fafbfc}
         if (pd) { pd.classList.remove("rej", "done"); pd.textContent = String(i); const pb = pd.closest(".proc-step-btn"); if (pb) pb.classList.remove("is-done", "is-rej"); }
       }
     }
-    const pill = document.getElementById("tb-signoff-summary");
-    if (pill) {
-      if (rejectedCount > 0) {
-        pill.textContent = approvedCount + " / 5 Approved · " + rejectedCount + " Rejected";
-        pill.style.background = "#fdecec";
-        pill.style.color = "#b91c1c";
-        pill.style.borderColor = "#ef4444";
-      } else {
-        pill.textContent = approvedCount + " / 5 Approved";
-        pill.style.background = approvedCount === 5 ? "var(--ok-bg)" : "var(--accent-bg)";
-        pill.style.color = approvedCount === 5 ? "var(--ok)" : "var(--accent)";
-        pill.style.borderColor = approvedCount === 5 ? "var(--ok)" : "#c5dcf5";
-      }
-    }
+    syncUnifiedTopbarPill();
   }
   syncStageSignoffs();
 
