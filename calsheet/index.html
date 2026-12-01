@@ -2769,9 +2769,15 @@ tr:nth-child(even) td{background:#fafbfc}
         ['ADVISORY','Standard Family Tag',c.familyTag.toUpperCase(),'',c.familyTag==='ok'?'Direct AISC apply':c.familyTag==='adapt'?'Recalculate with Eurocode/AS capacity tables':'SEISMIC CHECK MANDATORY'],
       ];
 
-      const csv = rows.map((r) => r.map((v) => String.fromCharCode(34) + String(v).split(String.fromCharCode(34)).join(String.fromCharCode(34,34)) + String.fromCharCode(34)).join(",")).join("
-");
-    const blob = new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8'});
+      const csv = rows.map(r => {
+        if (r.length === 1) return r[0];
+        if (r.length === 0) return '';
+        return r.map(cell => {
+          const s = String(cell == null ? '' : cell);
+          return (s.includes(',') || s.includes(String.fromCharCode(34)) || s.includes(String.fromCharCode(10))) ? String.fromCharCode(34) + s.split(String.fromCharCode(34)).join(String.fromCharCode(34,34)) + String.fromCharCode(34) : s;
+        }).join(',');
+      }).join(String.fromCharCode(10));
+      const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
       const st = document.getElementById('csv-status');
       if (st) { st.style.color='var(--fg-muted)'; st.textContent='Preparing…'; }
       try {
@@ -3732,7 +3738,7 @@ tr:nth-child(even) td{background:#fafbfc}
     const items = window._approvalLog || [];
     const rows = [["Timestamp", "Stage", "Action", "Party_Role", "Reviewer", "Note_Reason"]];
     items.forEach((e) => rows.push([e.ts, e.stage, e.action, e.party, e.reviewer, e.note || ""]));
-    const csv = rows.map((r) => r.map((v) => """ + String(v).replace(/"/g, """") + """).join(",")).join("\n");
+    const csv = rows.map((r) => r.map((v) => String.fromCharCode(34) + String(v).split(String.fromCharCode(34)).join(String.fromCharCode(34,34)) + String.fromCharCode(34)).join(",")).join(String.fromCharCode(10));
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
