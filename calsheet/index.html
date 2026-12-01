@@ -1039,6 +1039,9 @@
   }
   .so-status.approved { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
   .so-status.rejected { background: #fdecec; color: #b91c1c; border-color: #ef4444; }
+  .so-status.bypassed { background: #f1f5f9; color: #475569; border-color: #94a3b8; }
+  .so-btn-bypass:hover, .so-btn-bypass.active { background: #64748b; color: #fff; border-color: #64748b; }
+  .pos-row.is-bypassed { border-color: #94a3b8; background: #f8fafc; }
   .so-note { font-size: 11px; color: #b91c1c; font-style: italic; }
   .so-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .so-actor-input {
@@ -1312,6 +1315,10 @@
       </div>
     </div>
     <div class="topbar-actions">
+      <select id="tb-project-select" class="tb-btn" onchange="loadAdminProject(this.value)" style="max-width:190px;font-weight:600;">
+        <option value="">Select Project...</option>
+      </select>
+      <a href="admin.html" target="_blank" rel="noopener" class="tb-btn" style="text-decoration:none;display:inline-flex;align-items:center;">Admin CP ↗</a>
       <span class="tb-pill" id="tb-gate-summary">0 / 4 Gates Passed</span>
       <span class="tb-pill" id="tb-signoff-summary">0 / 5 Approved</span>
       <button type="button" class="tb-btn" onclick="resetWorkflow()" title="Clear project inputs">Reset</button>
@@ -4282,9 +4289,9 @@ tr:nth-child(even) td{background:#fafbfc}
       intEl.innerHTML = INT_ROLES.map((r) => {
         const st = window._posState[r.id] || {};
         const dec = st.status || "";
-        const cls = dec === "approved" ? " is-approved" : dec === "rejected" ? " is-rejected" : "";
-        const badgeCls = dec === "approved" ? "approved" : dec === "rejected" ? "rejected" : "pending";
-        const badgeTxt = dec === "approved" ? ("Approved · " + st.ts) : dec === "rejected" ? ("Rejected · " + st.ts) : "Pending";
+        const cls = dec === "approved" ? " is-approved" : dec === "rejected" ? " is-rejected" : dec === "bypassed" ? " is-bypassed" : "";
+        const badgeCls = dec === "approved" ? "approved" : dec === "rejected" ? "rejected" : dec === "bypassed" ? "bypassed" : "pending";
+        const badgeTxt = dec === "approved" ? ("Approved · " + st.ts) : dec === "rejected" ? ("Rejected · " + st.ts) : dec === "bypassed" ? ("Bypassed · " + st.ts) : "Pending";
         return `<div class="pos-row${cls}">
           <div class="pos-top">
             <span class="pos-role-name">${r.role}</span>
@@ -4292,6 +4299,7 @@ tr:nth-child(even) td{background:#fafbfc}
               <span class="so-status ${badgeCls}">${badgeTxt}</span>
               <button type="button" class="so-btn so-btn-approve${dec === 'approved' ? ' active' : ''}" onclick="setPosDecision('int','${r.id}','approved')">Approve</button>
               <button type="button" class="so-btn so-btn-reject${dec === 'rejected' ? ' active' : ''}" onclick="setPosDecision('int','${r.id}','rejected')">Reject</button>
+              <button type="button" class="so-btn so-btn-bypass${dec === 'bypassed' ? ' active' : ''}" onclick="setPosDecision('int','${r.id}','bypassed')">Bypass</button>
               ${dec ? `<button type="button" class="so-btn so-btn-clear" onclick="clearPosDecision('int','${r.id}')">Clear</button>` : ""}
             </div>
           </div>
@@ -4307,9 +4315,9 @@ tr:nth-child(even) td{background:#fafbfc}
       extEl.innerHTML = EXT_ROLES.map((r) => {
         const st = window._posState[r.id] || {};
         const dec = st.status || "";
-        const cls = dec === "approved" ? " is-approved" : dec === "rejected" ? " is-rejected" : "";
-        const badgeCls = dec === "approved" ? "approved" : dec === "rejected" ? "rejected" : "pending";
-        const badgeTxt = dec === "approved" ? ("Approved · " + st.ts) : dec === "rejected" ? ("Rejected · " + st.ts) : "Pending";
+        const cls = dec === "approved" ? " is-approved" : dec === "rejected" ? " is-rejected" : dec === "bypassed" ? " is-bypassed" : "";
+        const badgeCls = dec === "approved" ? "approved" : dec === "rejected" ? "rejected" : dec === "bypassed" ? "bypassed" : "pending";
+        const badgeTxt = dec === "approved" ? ("Approved · " + st.ts) : dec === "rejected" ? ("Rejected · " + st.ts) : dec === "bypassed" ? ("Bypassed · " + st.ts) : "Pending";
         return `<div class="pos-row${cls}">
           <div class="pos-top">
             <span class="pos-role-name">${r.role}</span>
@@ -4317,6 +4325,7 @@ tr:nth-child(even) td{background:#fafbfc}
               <span class="so-status ${badgeCls}">${badgeTxt}</span>
               <button type="button" class="so-btn so-btn-approve${dec === 'approved' ? ' active' : ''}" onclick="setPosDecision('ext','${r.id}','approved')">Approve</button>
               <button type="button" class="so-btn so-btn-reject${dec === 'rejected' ? ' active' : ''}" onclick="setPosDecision('ext','${r.id}','rejected')">Reject</button>
+              <button type="button" class="so-btn so-btn-bypass${dec === 'bypassed' ? ' active' : ''}" onclick="setPosDecision('ext','${r.id}','bypassed')">Bypass</button>
               ${dec ? `<button type="button" class="so-btn so-btn-clear" onclick="clearPosDecision('ext','${r.id}')">Clear</button>` : ""}
             </div>
           </div>
@@ -4355,7 +4364,7 @@ tr:nth-child(even) td{background:#fafbfc}
     window._approvalLog.push({
       ts: tsFull,
       stage: group === "int" ? "Step 4 (Internal)" : "Step 5 (External)",
-      action: status === "approved" ? "Approved" : "Rejected",
+      action: status === "approved" ? "Approved" : status === "bypassed" ? "Bypassed" : "Rejected",
       party: partyLabel,
       reviewer: st.name || "—",
       note: st.note || ""
@@ -4375,27 +4384,78 @@ tr:nth-child(even) td{background:#fafbfc}
   }
 
   function syncPosSummaries() {
-    let intApp = 0, intRej = 0;
+    let intApp = 0, intRej = 0, intByp = 0;
     INT_ROLES.forEach((r) => {
       const s = (window._posState[r.id] || {}).status;
       if (s === "approved") intApp++;
       if (s === "rejected") intRej++;
+      if (s === "bypassed") intByp++;
     });
-    let extApp = 0, extRej = 0;
+    let extApp = 0, extRej = 0, extByp = 0;
     EXT_ROLES.forEach((r) => {
       const s = (window._posState[r.id] || {}).status;
       if (s === "approved") extApp++;
       if (s === "rejected") extRej++;
+      if (s === "bypassed") extByp++;
     });
     const intSum = document.getElementById("int-summary-label");
-    if (intSum) intSum.textContent = intRej ? `${intApp} / 4 Approved · ${intRej} Rejected` : `${intApp} / 4 Approved`;
+    if (intSum) intSum.textContent = `${intApp} / 4 Approved` + (intByp ? ` · ${intByp} Bypassed` : "") + (intRej ? ` · ${intRej} Rejected` : "");
     const extSum = document.getElementById("tp-summary-label");
-    if (extSum) extSum.textContent = extRej ? `${extApp} / 5 Approved · ${extRej} Rejected` : `${extApp} / 5 Approved`;
+    if (extSum) extSum.textContent = `${extApp} / 5 Approved` + (extByp ? ` · ${extByp} Bypassed` : "") + (extRej ? ` · ${extRej} Rejected` : "");
     const sbInt = document.getElementById("sb-int");
-    if (sbInt) sbInt.textContent = intRej ? `${intApp} OK / ${intRej} Rej` : `${intApp} / 4 Approved`;
+    if (sbInt) sbInt.textContent = intRej ? `${intApp} OK / ${intRej} Rej` : `${intApp} OK` + (intByp ? ` / ${intByp} Byp` : "");
     const sbTp = document.getElementById("sb-tp");
-    if (sbTp) sbTp.textContent = extRej ? `${extApp} OK / ${extRej} Rej` : `${extApp} / 5 Approved`;
+    if (sbTp) sbTp.textContent = extRej ? `${extApp} OK / ${extRej} Rej` : `${extApp} OK` + (extByp ? ` / ${extByp} Byp` : "");
   }
+
+  /* ══ ADMIN CP PROJECT LOADER ══ */
+  function initAdminProjectsDropdown() {
+    const sel = document.getElementById("tb-project-select");
+    if (!sel) return;
+    let cfg = { projects: [] };
+    try {
+      const raw = localStorage.getItem("knauf_suprawall_admin_config_v1");
+      if (raw) cfg = JSON.parse(raw) || { projects: [] };
+    } catch (e) {}
+    const projs = cfg.projects || [];
+    sel.innerHTML = '<option value="">Select Project...</option>' +
+      projs.map(p => `<option value="${p.id}">${p.name} (${p.country})</option>`).join("");
+    const params = new URLSearchParams(window.location.search);
+    const pid = params.get("project");
+    if (pid && projs.some(p => p.id === pid)) {
+      sel.value = pid;
+      loadAdminProject(pid);
+    }
+  }
+
+  function loadAdminProject(pid) {
+    if (!pid) return;
+    let cfg = { projects: [] };
+    try {
+      const raw = localStorage.getItem("knauf_suprawall_admin_config_v1");
+      if (raw) cfg = JSON.parse(raw) || { projects: [] };
+    } catch (e) {}
+    const p = (cfg.projects || []).find(x => x.id === pid);
+    if (!p) return;
+    const pEl = document.getElementById("s1-project");
+    const cEl = document.getElementById("s1-customer");
+    const hEl = document.getElementById("s1-height");
+    if (pEl) { pEl.value = p.name; pEl.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (cEl) { cEl.value = p.customer; cEl.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (hEl) { hEl.value = p.height || "3200"; hEl.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (p.country && typeof selectCountry === "function") selectCountry(p.country);
+    if (p.s1 && document.getElementById("so-actor-1")) document.getElementById("so-actor-1").value = p.s1;
+    if (p.s2 && document.getElementById("so-actor-2")) document.getElementById("so-actor-2").value = p.s2;
+    if (p.s3 && document.getElementById("so-actor-3")) document.getElementById("so-actor-3").value = p.s3;
+    if (p.s4) {
+      window._posState.se = window._posState.se || {};
+      window._posState.se.name = p.s4;
+      savePosState();
+      renderPosMatrices();
+    }
+    if (typeof syncExportSummaryFields === "function") syncExportSummaryFields();
+  }
+  initAdminProjectsDropdown();
 
   renderPosMatrices();
 </script>
