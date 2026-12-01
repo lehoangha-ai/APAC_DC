@@ -3392,23 +3392,23 @@ tr:nth-child(even) td{background:#fafbfc}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
           <div>
             <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">Project / Dự án <span style="color:var(--accent)">*</span></label>
-            <input id="rpt-project" type="text" placeholder="Vinhomes Smart City DC"
-              style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--fg);outline:none;" />
+            <input id="rpt-project" type="text" readonly tabindex="-1" placeholder="Synced from Step 1 Project Name"
+              style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;font-weight:600;border:1px solid var(--border);border-radius:6px;background:#f1f5f9;color:var(--fg);outline:none;cursor:default;" />
           </div>
           <div>
             <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">Customer / Khách hàng <span style="color:var(--accent)">*</span></label>
-            <input id="rpt-customer" type="text" placeholder="Vinhomes Corp"
-              style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--fg);outline:none;" />
+            <input id="rpt-customer" type="text" readonly tabindex="-1" placeholder="Synced from Step 1 Customer"
+              style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;font-weight:600;border:1px solid var(--border);border-radius:6px;background:#f1f5f9;color:var(--fg);outline:none;cursor:default;" />
           </div>
           <div>
             <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">City / Tỉnh thành <span style="color:var(--accent)">*</span></label>
-            <input id="rpt-city" type="text" placeholder="Hanoi"
-              style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--fg);outline:none;" />
+            <input id="rpt-city" type="text" readonly tabindex="-1" placeholder="Synced from Step 1 City"
+              style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;font-weight:600;border:1px solid var(--border);border-radius:6px;background:#f1f5f9;color:var(--fg);outline:none;cursor:default;" />
           </div>
           <div>
             <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">Engineer / Kỹ sư tính toán</label>
-            <input id="rpt-engineer" type="text" placeholder="Nguyen Van A"
-              style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--fg);outline:none;" />
+            <input id="rpt-engineer" type="text" readonly tabindex="-1" placeholder="Synced from Step 4 Structural Engineer"
+              style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;font-weight:600;border:1px solid var(--border);border-radius:6px;background:#f1f5f9;color:var(--fg);outline:none;cursor:default;" />
           </div>
         </div>
         <button id="export-rpt-btn" onclick="exportReport()" disabled style="display:flex;align-items:center;gap:8px;padding:10px 20px;background:var(--ok);color:#fff;border:none;border-radius:7px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s;">
@@ -4400,4 +4400,43 @@ tr:nth-child(even) td{background:#fafbfc}
   renderPosMatrices();
 </script>
 
+
+<script>
+  /* ══ AUTO-SYNC STEP 5 EXPORT SUMMARY (VIEW-ONLY) ══ */
+  function syncExportSummaryFields() {
+    const proj = (document.getElementById("s1-project")?.value || "").trim();
+    const cust = (document.getElementById("s1-customer")?.value || "").trim();
+    const cityOpt = document.querySelector("#city-opts .opt.highlight");
+    const city = cityOpt ? cityOpt.textContent.trim() : "";
+    let eng = "";
+    if (window._posState) {
+      eng = (window._posState.se && window._posState.se.name) ||
+            (window._posState.lead && window._posState.lead.name) ||
+            (window._posState.tm && window._posState.tm.name) || "";
+    }
+    const rProj = document.getElementById("rpt-project");
+    const rCust = document.getElementById("rpt-customer");
+    const rCity = document.getElementById("rpt-city");
+    const rEng  = document.getElementById("rpt-engineer");
+    if (rProj) rProj.value = proj;
+    if (rCust) rCust.value = cust;
+    if (rCity) rCity.value = city;
+    if (rEng)  rEng.value  = eng || "Knauf Engineering";
+  }
+
+  ["s1-project", "s1-customer"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("input", syncExportSummaryFields);
+  });
+  const cityContainer = document.getElementById("city-opts");
+  if (cityContainer && "MutationObserver" in window) {
+    new MutationObserver(syncExportSummaryFields).observe(cityContainer, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  }
+  const _origUpdatePosField = updatePosField;
+  updatePosField = function(id, field, val) {
+    _origUpdatePosField(id, field, val);
+    syncExportSummaryFields();
+  };
+  syncExportSummaryFields();
+</script>
 </body></html>
