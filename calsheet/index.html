@@ -23,8 +23,9 @@
     --fg:         #1a1e27;
     --fg-muted:   #5a6070;
     --border:     #dde1ea;
-    --accent:     #1b55e2;
-    --accent-bg:  #e8edfb;
+    --accent:     #003778;
+    --accent-cyan:#00A0E6;
+    --accent-bg:  #eaf3fc;
     --rsap:       #0e7f6a;
     --rsap-bg:    #e3f5f1;
     --check:      #c46b00;
@@ -51,7 +52,8 @@
     line-height: 1.5;
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 32px;
+    padding-top: 0;
+    padding-bottom: 48px;
   }
 
   /* ── Page header ── */
@@ -599,17 +601,19 @@
   .step1-input {
     width: 100%;
     box-sizing: border-box;
-    margin-top: 4px;
-    padding: 5px 8px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    background: var(--bg);
+    margin-top: 6px;
+    padding: 8px 10px;
+    border: 1px solid #d5dbe6;
+    border-radius: 7px;
+    background: #f8fafc;
     color: var(--fg);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
     outline: none;
-    transition: border-color .15s;
+    transition: border-color .15s, background .15s;
   }
+  .step1-input:focus { background: #fff; border-color: var(--accent); }
   .step1-input:focus { border-color: var(--accent); }
   .step1-input::placeholder { color: var(--fg-muted); opacity: .7; }
   .select-hint {
@@ -643,22 +647,14 @@
 
   /* ── User-input highlight ── */
   .input-required {
-    border: 2px solid var(--accent) !important;
-    background: var(--accent-bg) !important;
+    border: 1.5px solid #cbd5e1 !important;
+    background: #ffffff !important;
     position: relative;
+    transition: border-color .15s, box-shadow .15s;
   }
-  .input-required::after {
-    content: "FILL IN";
-    position: absolute;
-    top: -9px; right: 10px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: .08em;
-    color: #fff;
-    background: var(--accent);
-    padding: 1px 6px;
-    border-radius: 3px;
+  .input-required:focus-within {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(0, 55, 120, 0.1);
   }
   .input-required .item-dot { background: var(--accent) !important; }
   .input-required .item-name { color: var(--accent); }
@@ -709,24 +705,153 @@
     .tab-row { flex-direction: column; }
   }
 
+  /* ══ Sticky Top App Bar ══ */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    margin: 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 24px calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+    padding: 12px max(24px, env(safe-area-inset-right, 0px)) 12px max(24px, env(safe-area-inset-left, 0px));
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 6px rgba(0, 55, 120, 0.05);
+  }
+  .topbar-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .topbar-logo {
+    width: 36px; height: 36px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #003778 0%, #00A0E6 100%);
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 160, 230, 0.28);
+  }
+  .topbar-title-wrap { min-width: 0; }
+  .topbar-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent-cyan);
+    line-height: 1.2;
+  }
+  .topbar-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px; font-weight: 700;
+    color: var(--fg);
+    margin: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tb-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 20px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    border: 1px solid #c5dcf5;
+  }
+  .tb-btn {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px; font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--fg);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .tb-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+  .tb-btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .tb-btn-primary:hover { background: #002859; color: #fff; border-color: #002859; }
+
   /* ══ 2-column layout ══ */
   .page-layout {
     display: grid;
-    grid-template-columns: 300px 1fr;
-    gap: 20px;
-    max-width: 1100px;
+    grid-template-columns: 290px 1fr;
+    gap: 24px;
+    max-width: 1160px;
     margin: 0 auto;
     align-items: start;
   }
   .main-flow { min-width: 0; order: 2; }
+  .flow { max-width: none; }
+  .stage { scroll-margin-top: 82px; border-radius: 14px; padding: 24px 26px; }
   .sticky-sidebar {
     order: 1;
     position: sticky;
-    top: 20px;
+    top: 78px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
+  .proc-step-btn {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 8px;
+    margin: 0 -8px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .proc-step-btn:hover { background: var(--accent-bg); }
+  .proc-step-btn.active-step { background: var(--accent-bg); }
+  .proc-step-btn.active-step .proc-label { color: var(--accent); font-weight: 700; }
+  details.ux-collapse {
+    margin-top: 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #f8fafc;
+    padding: 8px 12px;
+  }
+  details.ux-collapse summary {
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.ux-collapse summary::after {
+    content: "▾";
+    font-size: 12px;
+    transition: transform .15s;
+  }
+  details.ux-collapse[open] summary::after { transform: rotate(180deg); }
 
   /* ══ Gate components ══ */
   .gate {
@@ -841,41 +966,38 @@
 </style>
 
 <div id="main-content">
-<div class="page-header">
-  <div class="eyebrow">
-    <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M4 6h4M6 4v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-    Knauf APAC DC · Structural Calc
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-brand">
+      <div class="topbar-logo">K</div>
+      <div class="topbar-title-wrap">
+        <div class="topbar-eyebrow">Knauf APAC DC · Structural Calc</div>
+        <h1 class="topbar-title">Suprawall + GLS 12.7 + Tiles · Calculation Workflow</h1>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="tb-pill" id="tb-gate-summary">0 / 4 Gates Passed</span>
+      <button type="button" class="tb-btn" onclick="resetWorkflow()" title="Clear project inputs">Reset</button>
+      <button type="button" class="tb-btn tb-btn-primary" onclick="jumpNextPending()">Next Step →</button>
+    </div>
   </div>
-  <h1>Suprawall + GLS 12.7 + Tiles — Calculation Workflow</h1>
-  <p>End-to-end flow from user inputs through RSAP 2021 FEA modeling to pass/fail structural checks per TCVN 5575-2024 / AISC 360-16.</p>
-</div>
-
-<div class="legend">
-  <div class="legend-item"><span class="legend-dot" style="background:var(--accent)"></span>User input</div>
-  <div class="legend-item"><span class="legend-dot" style="background:var(--tag)"></span>System selection</div>
-  <div class="legend-item"><span class="legend-dot" style="background:var(--rsap)"></span>RSAP 2021 (FEA)</div>
-  <div class="legend-item"><span class="legend-dot" style="background:var(--check)"></span>Excel checks</div>
-  <div class="legend-item"><span class="legend-dot" style="background:var(--ok)"></span>Conclusion</div>
-</div>
+</header>
 
 <div class="page-layout">
 <div class="main-flow">
 <div class="flow">
 
   <!-- ══ STAGE 1: User Input ══ -->
-  <div class="stage stage--user">
+  <div class="stage stage--user" id="step-1">
     <div class="stage-header">
       <div class="stage-icon">📝</div>
       <div class="stage-meta">
         <div class="stage-label">Step 1 · User Input</div>
         <h2 class="stage-title">Project Information</h2>
-        <p class="stage-desc">3 fields — blank in every fresh file, filled once per project</p>
+        <p class="stage-desc">Fill in the 3 project fields below, then select market &amp; design parameters.</p>
       </div>
     </div>
-    <div class="input-banner">
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M7 6v4M7 4.5v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      3 fields must be filled — everything else is pre-locked in the file
-    </div>
+
     <div class="item-grid">
       <div class="item input-required">
         <span class="item-dot" style="background:var(--accent)"></span>
@@ -1027,7 +1149,7 @@
   </div>
 
   <!-- ══ STAGE 2: System Selection ══ -->
-  <div class="stage stage--system">
+  <div class="stage stage--system" id="step-2">
     <div class="stage-header">
       <div class="stage-icon">📐</div>
       <div class="stage-meta">
@@ -1645,6 +1767,69 @@ tr:nth-child(even) td{background:#fafbfc}
 <div class="np" style="margin-top:20px;padding:10px 14px;background:var(--bg);border-radius:6px;font-size:11.5px;color:var(--muted)">
   💡 <strong>To export PDF:</strong> File → Print → Save as PDF — set margins to Narrow, enable Background Graphics.
 </div>
+
+<script>
+  function scrollToStep(n) {
+    const el = document.getElementById("step-" + n);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function jumpNextPending() {
+    for (let i = 1; i <= 4; i++) {
+      const pg = document.getElementById("pg" + i);
+      if (pg && !pg.classList.contains("open")) {
+        scrollToStep(i);
+        return;
+      }
+    }
+    scrollToStep(5);
+  }
+  function resetWorkflow() {
+    const p = document.getElementById("s1-project");
+    const c = document.getElementById("s1-customer");
+    const h = document.getElementById("s1-height");
+    if (p) { p.value = ""; p.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (c) { c.value = ""; c.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (h) { h.value = "3200"; h.dispatchEvent(new Event("input", { bubbles: true })); }
+    scrollToStep(1);
+  }
+  (function initUxEnhancements() {
+    const pill = document.getElementById("tb-gate-summary");
+    function syncGatePill() {
+      if (!pill) return;
+      let passed = 0;
+      for (let i = 1; i <= 4; i++) {
+        const pg = document.getElementById("pg" + i);
+        if (pg && pg.classList.contains("open")) passed++;
+      }
+      pill.textContent = passed + " / 4 Gates Passed";
+      pill.style.background = passed === 4 ? "var(--ok-bg)" : "var(--accent-bg)";
+      pill.style.color = passed === 4 ? "var(--ok)" : "var(--accent)";
+      pill.style.borderColor = passed === 4 ? "var(--ok)" : "#c5dcf5";
+    }
+    const obs = new MutationObserver(syncGatePill);
+    for (let i = 1; i <= 4; i++) {
+      const pg = document.getElementById("pg" + i);
+      if (pg) obs.observe(pg, { attributes: true, attributeFilter: ["class"] });
+    }
+    syncGatePill();
+
+    if ("IntersectionObserver" in window) {
+      const btns = document.querySelectorAll(".proc-step-btn");
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const num = entry.target.id.replace("step-", "");
+            btns.forEach((b) => b.classList.toggle("active-step", b.dataset.step === num));
+          }
+        });
+      }, { rootMargin: "-20% 0px -65% 0px" });
+      for (let i = 1; i <= 5; i++) {
+        const st = document.getElementById("step-" + i);
+        if (st) io.observe(st);
+      }
+    }
+  })();
+</script>
 </body></html>`;
 
       const st = document.getElementById('rpt-status');
@@ -2368,7 +2553,7 @@ tr:nth-child(even) td{background:#fafbfc}
   </div>
 
   <!-- ══ STAGE 3: RSAP Outputs ══ -->
-  <div class="stage stage--rsap">
+  <div class="stage stage--rsap" id="step-3">
     <div class="stage-header">
       <div class="stage-icon">🖥️</div>
       <div class="stage-meta">
@@ -2500,7 +2685,7 @@ tr:nth-child(even) td{background:#fafbfc}
   </div>
 
   <!-- ══ STAGE 4: Excel Checks ══ -->
-  <div class="stage stage--excel">
+  <div class="stage stage--excel" id="step-4">
     <div class="stage-header">
       <div class="stage-icon">🔢</div>
       <div class="stage-meta">
@@ -2569,7 +2754,7 @@ tr:nth-child(even) td{background:#fafbfc}
   </div>
 
   <!-- ══ STAGE 5: Conclusion ══ -->
-  <div class="stage stage--output">
+  <div class="stage stage--output" id="step-5">
     <div class="stage-header">
       <div class="stage-icon">✅</div>
       <div class="stage-meta">
@@ -2674,46 +2859,46 @@ tr:nth-child(even) td{background:#fafbfc}
   <!-- Process Chart -->
   <div class="sb-card">
     <div class="sb-title">📐 Workflow Progress</div>
-    <div class="proc-step">
+    <button type="button" class="proc-step proc-step-btn active-step" data-step="1" onclick="scrollToStep(1)">
       <div class="proc-dot" id="pd1">1</div>
       <div><div class="proc-label">Project Inputs</div><div class="proc-sub">Step 1 · User Input</div></div>
-    </div>
+    </button>
     <div class="proc-gate-row">
       <div class="proc-gate-vline"></div>
       <span class="proc-gate-pill" id="pg1">◌</span>
       <span style="font-size:9.5px;color:var(--fg-muted);">Gate 1</span>
     </div>
-    <div class="proc-step">
+    <button type="button" class="proc-step proc-step-btn" data-step="2" onclick="scrollToStep(2)">
       <div class="proc-dot" id="pd2">2</div>
       <div><div class="proc-label">System Config</div><div class="proc-sub">Step 2 · Library</div></div>
-    </div>
+    </button>
     <div class="proc-gate-row">
       <div class="proc-gate-vline"></div>
       <span class="proc-gate-pill" id="pg2">◌</span>
       <span style="font-size:9.5px;color:var(--fg-muted);">Gate 2</span>
     </div>
-    <div class="proc-step">
+    <button type="button" class="proc-step proc-step-btn" data-step="3" onclick="scrollToStep(3)">
       <div class="proc-dot" id="pd3">3</div>
       <div><div class="proc-label">RSAP Import</div><div class="proc-sub">Step 3 · FEA Solver</div></div>
-    </div>
+    </button>
     <div class="proc-gate-row">
       <div class="proc-gate-vline"></div>
       <span class="proc-gate-pill" id="pg3">◌</span>
       <span style="font-size:9.5px;color:var(--fg-muted);">Gate 3</span>
     </div>
-    <div class="proc-step">
+    <button type="button" class="proc-step proc-step-btn" data-step="4" onclick="scrollToStep(4)">
       <div class="proc-dot" id="pd4">4</div>
       <div><div class="proc-label">Struct. Checks</div><div class="proc-sub">Step 4 · 5 Checks</div></div>
-    </div>
+    </button>
     <div class="proc-gate-row">
       <div class="proc-gate-vline"></div>
       <span class="proc-gate-pill" id="pg4">◌</span>
       <span style="font-size:9.5px;color:var(--fg-muted);">Gate 4</span>
     </div>
-    <div class="proc-step">
+    <button type="button" class="proc-step proc-step-btn" data-step="5" onclick="scrollToStep(5)">
       <div class="proc-dot" id="pd5">5</div>
       <div><div class="proc-label">Report Export</div><div class="proc-sub">Step 5 · Conclusion</div></div>
-    </div>
+    </button>
   </div>
 
   <!-- Project Snapshot -->
