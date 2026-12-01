@@ -176,6 +176,83 @@
       </div>
     </div>
 
+    <!-- User Country & Step Permissions Matrix -->
+    <div class="section" id="admin-team-section">
+      <div class="section-title" style="justify-content:space-between;">
+        <span>Team Permissions · Country &amp; Step Matrix</span>
+        <span class="badge" id="team-count-badge">0 members</span>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr auto;gap:10px;align-items:end;flex-wrap:wrap;">
+          <div class="field" style="margin-bottom:0">
+            <label>User Name</label>
+            <input id="tm-name" type="text" placeholder="e.g. Ha Le, Quan" autocomplete="off" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>Countries (comma-separated or All)</label>
+            <input id="tm-countries" type="text" placeholder="e.g. IN, MY, TH, ID" value="TH, MY, IN, ID, AU, KR, SG, VN" autocomplete="off" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>Allowed Steps</label>
+            <div style="display:flex;gap:8px;padding:8px 0;">
+              <label style="display:inline-flex;align-items:center;gap:3px;font-size:11.5px;text-transform:none;"><input type="checkbox" id="tm-s1" checked /> S1</label>
+              <label style="display:inline-flex;align-items:center;gap:3px;font-size:11.5px;text-transform:none;"><input type="checkbox" id="tm-s2" checked /> S2</label>
+              <label style="display:inline-flex;align-items:center;gap:3px;font-size:11.5px;text-transform:none;"><input type="checkbox" id="tm-s3" checked /> S3</label>
+              <label style="display:inline-flex;align-items:center;gap:3px;font-size:11.5px;text-transform:none;"><input type="checkbox" id="tm-s4" checked /> S4</label>
+            </div>
+          </div>
+          <button type="button" class="btn-save" onclick="adminSaveMember()" style="height:38px;padding:0 16px;margin-top:0;">+ Save User</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="border-bottom:1.5px solid var(--border);text-align:left;color:var(--fg-muted);font-size:10.5px;text-transform:uppercase;">
+              <th style="padding:8px;">User</th><th style="padding:8px;">Countries</th><th style="padding:8px;">Step 1</th><th style="padding:8px;">Step 2</th><th style="padding:8px;">Step 3</th><th style="padding:8px;">Step 4</th><th style="padding:8px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-team-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Project Creation & Per-Step Assignment -->
+    <div class="section" id="admin-proj-section">
+      <div class="section-title" style="justify-content:space-between;">
+        <span>Projects &amp; Per-Step Assignments</span>
+        <span class="badge" id="proj-count-badge">0 projects</span>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:1.2fr 1fr 0.7fr 0.7fr;gap:10px;margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0"><label>Project Name *</label><input id="prj-name" type="text" placeholder="e.g. VGC Hanoi DC Phase 1" /></div>
+          <div class="field" style="margin-bottom:0"><label>Customer *</label><input id="prj-cust" type="text" placeholder="e.g. Vinhomes Corp" /></div>
+          <div class="field" style="margin-bottom:0"><label>Country</label>
+            <select id="prj-country" style="width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;background:#fff;">
+              <option value="TH">TH</option><option value="MY">MY</option><option value="IN">IN</option><option value="ID">ID</option><option value="AU">AU</option><option value="KR">KR</option><option value="SG">SG</option><option value="VN">VN</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0"><label>Height (mm)</label><input id="prj-height" type="number" value="3200" min="1000" max="9000" step="100" /></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">
+          <div class="field" style="margin-bottom:0"><label>Step 1 Assignee</label><input id="prj-s1" type="text" placeholder="e.g. Ha, Quan" /></div>
+          <div class="field" style="margin-bottom:0"><label>Step 2 Assignee</label><input id="prj-s2" type="text" placeholder="e.g. Quan, Ha" /></div>
+          <div class="field" style="margin-bottom:0"><label>Step 3 Assignee</label><input id="prj-s3" type="text" placeholder="e.g. A, Quan" /></div>
+          <div class="field" style="margin-bottom:0"><label>Step 4 Assignee</label><input id="prj-s4" type="text" placeholder="e.g. B" /></div>
+          <button type="button" class="btn-save" id="btn-create-project" onclick="adminCreateProject()" style="height:38px;padding:0 18px;margin-top:0;">+ Create Project</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="border-bottom:1.5px solid var(--border);text-align:left;color:var(--fg-muted);font-size:10.5px;text-transform:uppercase;">
+              <th style="padding:8px;">Project</th><th style="padding:8px;">Country</th><th style="padding:8px;">Step 1</th><th style="padding:8px;">Step 2</th><th style="padding:8px;">Step 3</th><th style="padding:8px;">Step 4</th><th style="padding:8px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-proj-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- Change Password -->
     <div class="section">
       <div class="section-title">
@@ -589,5 +666,120 @@
       enterDash();
     }
   })();
+
+  /* ══ TEAM PERMISSIONS & PROJECT CREATION (localStorage) ══ */
+  const _ADM_CFG_KEY = "knauf_suprawall_admin_config_v1";
+  let _admCfg = { members: [], projects: [] };
+  try {
+    const raw = localStorage.getItem(_ADM_CFG_KEY);
+    if (raw) _admCfg = Object.assign({ members: [], projects: [] }, JSON.parse(raw) || {});
+  } catch (e) {}
+
+  function saveAdminCfg() {
+    try { localStorage.setItem(_ADM_CFG_KEY, JSON.stringify(_admCfg)); } catch (e) {}
+  }
+
+  function renderAdminTeam() {
+    const tb = document.getElementById("admin-team-tbody");
+    const bd = document.getElementById("team-count-badge");
+    if (bd) bd.textContent = (_admCfg.members || []).length + " members";
+    if (!tb) return;
+    if (!(_admCfg.members || []).length) {
+      tb.innerHTML = '<tr><td colspan="7" style="padding:10px;color:var(--fg-muted);">No team members configured yet.</td></tr>';
+      return;
+    }
+    tb.innerHTML = _admCfg.members.map((m, idx) => `
+      <tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:8px;font-weight:600;">${m.name}</td>
+        <td style="padding:8px;font-family:monospace;font-size:11px;">${m.countries}</td>
+        ${[1,2,3,4].map(s => `<td style="padding:8px;"><input type="checkbox" ${m.steps && m.steps.includes(s) ? "checked" : ""} onchange="toggleMemberStep(${idx},${s},this.checked)" /></td>`).join("")}
+        <td style="padding:8px;"><button type="button" class="btn-sm" onclick="deleteMember(${idx})">Remove</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function adminSaveMember() {
+    const name = (document.getElementById("tm-name")?.value || "").trim();
+    if (!name) return;
+    const countries = (document.getElementById("tm-countries")?.value || "TH, MY, IN, ID").trim();
+    const steps = [1,2,3,4].filter(s => document.getElementById("tm-s" + s)?.checked);
+    const existing = _admCfg.members.findIndex(m => m.name.toLowerCase() === name.toLowerCase());
+    if (existing >= 0) _admCfg.members[existing] = { name, countries, steps };
+    else _admCfg.members.push({ name, countries, steps });
+    document.getElementById("tm-name").value = "";
+    saveAdminCfg();
+    renderAdminTeam();
+  }
+
+  function toggleMemberStep(idx, step, checked) {
+    const m = _admCfg.members[idx];
+    if (!m) return;
+    m.steps = m.steps || [];
+    if (checked && !m.steps.includes(step)) m.steps.push(step);
+    if (!checked) m.steps = m.steps.filter(s => s !== step);
+    saveAdminCfg();
+  }
+
+  function deleteMember(idx) {
+    _admCfg.members.splice(idx, 1);
+    saveAdminCfg();
+    renderAdminTeam();
+  }
+
+  function renderAdminProjects() {
+    const tb = document.getElementById("admin-proj-tbody");
+    const bd = document.getElementById("proj-count-badge");
+    if (bd) bd.textContent = (_admCfg.projects || []).length + " projects";
+    if (!tb) return;
+    if (!(_admCfg.projects || []).length) {
+      tb.innerHTML = '<tr><td colspan="7" style="padding:10px;color:var(--fg-muted);">No projects created yet. Use + Create Project above.</td></tr>';
+      return;
+    }
+    tb.innerHTML = _admCfg.projects.map((p, idx) => `
+      <tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:8px;"><div style="font-weight:700;">${p.name}</div><div style="font-size:11px;color:var(--fg-muted);">${p.customer} · ${p.height} mm</div></td>
+        <td style="padding:8px;font-weight:600;">${p.country}</td>
+        <td style="padding:8px;">${p.s1 || "—"}</td>
+        <td style="padding:8px;">${p.s2 || "—"}</td>
+        <td style="padding:8px;">${p.s3 || "—"}</td>
+        <td style="padding:8px;">${p.s4 || "—"}</td>
+        <td style="padding:8px;display:flex;gap:6px;">
+          <a class="btn-sm" href="index.html?project=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--accent);font-weight:600;">Open ↗</a>
+          <button type="button" class="btn-sm" onclick="deleteAdminProject(${idx})">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function adminCreateProject() {
+    const name = (document.getElementById("prj-name")?.value || "").trim();
+    const customer = (document.getElementById("prj-cust")?.value || "").trim();
+    if (!name) { alert("Enter Project Name"); return; }
+    const proj = {
+      id: "PRJ-" + Date.now(),
+      name,
+      customer: customer || "—",
+      country: document.getElementById("prj-country")?.value || "TH",
+      height: document.getElementById("prj-height")?.value || "3200",
+      s1: (document.getElementById("prj-s1")?.value || "").trim(),
+      s2: (document.getElementById("prj-s2")?.value || "").trim(),
+      s3: (document.getElementById("prj-s3")?.value || "").trim(),
+      s4: (document.getElementById("prj-s4")?.value || "").trim(),
+    };
+    _admCfg.projects.push(proj);
+    document.getElementById("prj-name").value = "";
+    document.getElementById("prj-cust").value = "";
+    saveAdminCfg();
+    renderAdminProjects();
+  }
+
+  function deleteAdminProject(idx) {
+    _admCfg.projects.splice(idx, 1);
+    saveAdminCfg();
+    renderAdminProjects();
+  }
+
+  renderAdminTeam();
+  renderAdminProjects();
 </script>
 </body></html>
