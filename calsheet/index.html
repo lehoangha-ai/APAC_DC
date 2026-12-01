@@ -2769,16 +2769,9 @@ tr:nth-child(even) td{background:#fafbfc}
         ['ADVISORY','Standard Family Tag',c.familyTag.toUpperCase(),'',c.familyTag==='ok'?'Direct AISC apply':c.familyTag==='adapt'?'Recalculate with Eurocode/AS capacity tables':'SEISMIC CHECK MANDATORY'],
       ];
 
-      const csv = rows.map(r => {
-        if (r.length === 1) return r[0];
-        if (r.length === 0) return '';
-        return r.map(cell => {
-          const s = String(cell == null ? '' : cell);
-          return (s.includes(',') || s.includes('"') || s.includes('\n')) ? '"' + s.replace(/"/g,'""') + '"' : s;
-        }).join(',');
-      }).join('\r\n');
-
-      const blob = new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8'});
+      const csv = rows.map((r) => r.map((v) => String.fromCharCode(34) + String(v).split(String.fromCharCode(34)).join(String.fromCharCode(34,34)) + String.fromCharCode(34)).join(",")).join("
+");
+    const blob = new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8'});
       const st = document.getElementById('csv-status');
       if (st) { st.style.color='var(--fg-muted)'; st.textContent='Preparing…'; }
       try {
