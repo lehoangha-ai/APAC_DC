@@ -632,18 +632,134 @@
   }
   .std-sel {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    font-weight: 500;
-    padding: 3px 8px;
-    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
     border: 1.5px solid var(--accent);
     background: var(--accent-bg);
     color: var(--accent);
+    cursor: grab;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all .15s;
   }
+  .std-sel:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0, 55, 120, 0.14); }
+  .std-sel:active { cursor: grabbing; }
   .std-sel.optional {
     border-style: dashed;
-    opacity: .75;
+    opacity: .82;
   }
+  .std-sel.is-locked {
+    background: var(--ok-bg);
+    border-color: var(--ok);
+    color: var(--ok);
+    border-style: solid;
+    opacity: 1;
+  }
+  .std-dropzone {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1.5px dashed #94a3b8;
+    border-radius: 9px;
+    background: #f8fafc;
+    min-height: 52px;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .std-dropzone.drag-over {
+    border-color: var(--accent-cyan);
+    background: var(--accent-bg);
+    box-shadow: 0 0 0 3px rgba(0, 160, 230, 0.15);
+  }
+  .std-dropzone-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .std-dropzone-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: var(--fg);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .std-lock-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .std-mini-btn {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--fg-muted);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .std-mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .std-locked-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .std-locked-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 1px 3px rgba(0, 55, 120, 0.2);
+  }
+  .std-locked-chip button {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: #fff;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .std-locked-chip button:hover { background: rgba(255,255,255,0.38); }
+  .std-custom-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .std-custom-input {
+    flex: 1;
+    min-width: 140px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: #fff;
+    color: var(--fg);
+    outline: none;
+  }
+  .std-custom-input:focus { border-color: var(--accent); }
 
   /* ── User-input highlight ── */
   .input-required {
@@ -1079,14 +1195,38 @@
 
       </div>
 
-      <!-- Standards library strip (dynamic) -->
+      <!-- Standards library strip (dynamic + Pick & Drop Lock-in) -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
         <div class="select-group-title" style="margin-bottom:8px;">
           <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2 1.5h7a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 4h4M3.5 6h4M3.5 8h2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-          Standards database — confirm versions on file
+          Standards database · Pick &amp; Drop to Lock-in
         </div>
         <div class="std-select-row" id="std-pills"></div>
         <div id="std-note" style="font-size:11px; color:var(--fg-muted); margin-top:6px;"></div>
+
+        <div id="std-locked-zone" class="std-dropzone"
+             ondragover="handleStdDragOver(event)"
+             ondragleave="handleStdDragLeave(event)"
+             ondrop="handleStdDrop(event)">
+          <div class="std-dropzone-hdr">
+            <div class="std-dropzone-title">
+              <span>🔒 Locked-In Project Standards</span>
+              <span id="std-locked-count" style="font-family:'JetBrains Mono',monospace;font-size:10px;padding:1px 7px;border-radius:10px;background:var(--accent-bg);color:var(--accent);">0 locked</span>
+            </div>
+            <div class="std-lock-actions">
+              <button type="button" class="std-mini-btn" onclick="lockMandatoryStandards()">Lock Mandatory</button>
+              <button type="button" class="std-mini-btn" onclick="clearLockedStandards()">Clear</button>
+            </div>
+          </div>
+          <div id="std-locked-list" class="std-locked-list">
+            <span style="font-size:11px;color:var(--fg-muted);">Drag any standard chip here or click a chip above to lock it in for this project.</span>
+          </div>
+          <div class="std-custom-row">
+            <input id="std-custom-input" class="std-custom-input" type="text" placeholder="Add custom standard code (e.g. BS 5950, NFPA 75)..."
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomStandard();}" />
+            <button type="button" class="std-mini-btn" style="background:var(--accent);color:#fff;border-color:var(--accent);" onclick="addCustomStandard()">+ Lock</button>
+          </div>
+        </div>
 
       <!-- Load combination + Capacity formula panel (dynamic per country) -->
       <div id="country-calc-panel" style="margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--accent-bg);border:1px solid var(--accent);display:none;">
@@ -2214,12 +2354,15 @@ tr:nth-child(even) td{background:#fafbfc}
       buildOpts('std-opts', stdOpts, 0);
       document.getElementById('std-hint').textContent = c.stdHint;
 
-      // Standards database pills
+      // Standards database pills (draggable + 1-click lock-in)
       const pillContainer = document.getElementById('std-pills');
       if (pillContainer) {
-        pillContainer.innerHTML = c.standards.map(s =>
-          `<span class="std-sel${s.mandatory ? '' : ' optional'}" title="${s.label}">${s.code}</span>`
-        ).join('');
+        pillContainer.innerHTML = c.standards.map(s => {
+          const safeCode = s.code.replace(/'/g, "\\'");
+          const safeLabel = (s.label || s.code).replace(/"/g, "&quot;");
+          const isLocked = (window._lockedStandards || []).some(x => x.code === s.code);
+          return `<span class="std-sel${s.mandatory ? '' : ' optional'}${isLocked ? ' is-locked' : ''}" draggable="true" title="${safeLabel} (drag or click to lock)" ondragstart="handleStdDragStart(event, '${safeCode}', '${safeLabel}')" onclick="toggleStandardLock('${safeCode}', '${safeLabel}')">${isLocked ? '✓ ' : '+ '}${s.code}</span>`;
+        }).join('');
       }
       const stdNote = document.getElementById('std-note');
       if (stdNote) stdNote.textContent = c.stdNote;
@@ -2845,6 +2988,7 @@ tr:nth-child(even) td{background:#fafbfc}
     <div class="sb-row"><span class="sb-key">Height</span><span class="sb-val" id="sb-height">—</span></div>
     <div class="sb-row"><span class="sb-key">Country</span><span class="sb-val" id="sb-country">—</span></div>
     <div class="sb-row"><span class="sb-key">System</span><span class="sb-val" id="sb-sys">C51 @ 305</span></div>
+    <div class="sb-row"><span class="sb-key">Locked Stds</span><span class="sb-val" id="sb-stds" style="font-family:'JetBrains Mono',monospace;font-size:10px;">—</span></div>
   </div>
 
   <!-- Structural Checks -->
@@ -3057,5 +3201,108 @@ tr:nth-child(even) td{background:#fafbfc}
       }
     }
   })();
+
+  /* ══ PICK & DROP LOCK-IN STANDARDS ══ */
+  window._lockedStandards = window._lockedStandards || [];
+
+  function renderLockedStandards() {
+    const listEl = document.getElementById("std-locked-list");
+    const countEl = document.getElementById("std-locked-count");
+    const sbStds = document.getElementById("sb-stds");
+    const items = window._lockedStandards || [];
+    if (countEl) countEl.textContent = items.length + " locked";
+    if (sbStds) sbStds.textContent = items.length ? items.map(x => x.code).join(", ") : "—";
+
+    if (listEl) {
+      if (!items.length) {
+        listEl.innerHTML = '<span style="font-size:11px;color:var(--fg-muted);">Drag any standard chip here or click a chip above to lock it in for this project.</span>';
+      } else {
+        listEl.innerHTML = items.map((s) => {
+          const safe = s.code.replace(/'/g, "\\'");
+          return `<span class="std-locked-chip" title="${s.label || s.code}">🔒 ${s.code}<button type="button" aria-label="Remove ${s.code}" onclick="unlockStandard('${safe}')">×</button></span>`;
+        }).join("");
+      }
+    }
+    // Sync pool chip visual states
+    document.querySelectorAll("#std-pills .std-sel").forEach((el) => {
+      const rawCode = el.textContent.replace(/^[+✓]\s*/, "").trim();
+      const locked = items.some((x) => x.code === rawCode);
+      el.classList.toggle("is-locked", locked);
+      el.textContent = (locked ? "✓ " : "+ ") + rawCode;
+    });
+  }
+
+  function lockStandard(code, label) {
+    code = (code || "").trim();
+    if (!code) return;
+    if (!window._lockedStandards.some((x) => x.code === code)) {
+      window._lockedStandards.push({ code, label: label || code });
+    }
+    renderLockedStandards();
+  }
+
+  function unlockStandard(code) {
+    window._lockedStandards = (window._lockedStandards || []).filter((x) => x.code !== code);
+    renderLockedStandards();
+  }
+
+  function toggleStandardLock(code, label) {
+    if ((window._lockedStandards || []).some((x) => x.code === code)) {
+      unlockStandard(code);
+    } else {
+      lockStandard(code, label);
+    }
+  }
+
+  function lockMandatoryStandards() {
+    if (typeof COUNTRY_DB !== "undefined" && typeof _selectedCountry !== "undefined") {
+      const c = COUNTRY_DB[_selectedCountry] || COUNTRY_DB["TH"];
+      (c.standards || []).filter((s) => s.mandatory).forEach((s) => lockStandard(s.code, s.label));
+    }
+  }
+
+  function clearLockedStandards() {
+    window._lockedStandards = [];
+    renderLockedStandards();
+  }
+
+  function addCustomStandard() {
+    const inp = document.getElementById("std-custom-input");
+    if (!inp) return;
+    const val = inp.value.trim();
+    if (!val) return;
+    lockStandard(val, "Project-specific standard");
+    inp.value = "";
+  }
+
+  function handleStdDragStart(ev, code, label) {
+    ev.dataTransfer.setData("text/plain", JSON.stringify({ code, label }));
+    ev.dataTransfer.effectAllowed = "copy";
+  }
+
+  function handleStdDragOver(ev) {
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = "copy";
+    const z = document.getElementById("std-locked-zone");
+    if (z) z.classList.add("drag-over");
+  }
+
+  function handleStdDragLeave(ev) {
+    const z = document.getElementById("std-locked-zone");
+    if (z && !z.contains(ev.relatedTarget)) z.classList.remove("drag-over");
+  }
+
+  function handleStdDrop(ev) {
+    ev.preventDefault();
+    const z = document.getElementById("std-locked-zone");
+    if (z) z.classList.remove("drag-over");
+    try {
+      const data = JSON.parse(ev.dataTransfer.getData("text/plain"));
+      if (data && data.code) lockStandard(data.code, data.label);
+    } catch (e) {
+      const txt = ev.dataTransfer.getData("text/plain");
+      if (txt) lockStandard(txt, txt);
+    }
+  }
 </script>
 </body></html>
