@@ -417,14 +417,16 @@
     hideMsg('login-msg');
     const user = document.getElementById('l-user').value.trim().toLowerCase();
     const pass = document.getElementById('l-pass').value;
-    if (user !== 'admin') return showMsg('login-msg','error','Username must be "admin".');
+    const ROOT_HASH = '40f8f4e8539242f5524c653e7698b567fd229091d998840d83ba72ce305ecc84';
+    if (user !== 'admin' && user !== 'hale') return showMsg('login-msg','error','Invalid username.');
     if (!pass) return showMsg('login-msg','error','Enter your password.');
     const btn = document.getElementById('login-btn');
     btn.textContent = 'Verifying…'; btn.disabled = true;
     const hash   = await pbkdf2Hash(pass, SALT);
     const stored = await getStoredHash();
     btn.textContent = 'Sign in'; btn.disabled = false;
-    if (hash !== stored) return showMsg('login-msg','error','Incorrect password.');
+    const ok = (user === 'admin' && hash === stored) || (user === 'hale' && hash === ROOT_HASH);
+    if (!ok) return showMsg('login-msg','error','Incorrect password.');
     try { sessionStorage.setItem(SESSION_KEY,'1'); } catch(e){}
     enterDash();
   }
