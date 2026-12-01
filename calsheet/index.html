@@ -1767,69 +1767,6 @@ tr:nth-child(even) td{background:#fafbfc}
 <div class="np" style="margin-top:20px;padding:10px 14px;background:var(--bg);border-radius:6px;font-size:11.5px;color:var(--muted)">
   💡 <strong>To export PDF:</strong> File → Print → Save as PDF — set margins to Narrow, enable Background Graphics.
 </div>
-
-<script>
-  function scrollToStep(n) {
-    const el = document.getElementById("step-" + n);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-  function jumpNextPending() {
-    for (let i = 1; i <= 4; i++) {
-      const pg = document.getElementById("pg" + i);
-      if (pg && !pg.classList.contains("open")) {
-        scrollToStep(i);
-        return;
-      }
-    }
-    scrollToStep(5);
-  }
-  function resetWorkflow() {
-    const p = document.getElementById("s1-project");
-    const c = document.getElementById("s1-customer");
-    const h = document.getElementById("s1-height");
-    if (p) { p.value = ""; p.dispatchEvent(new Event("input", { bubbles: true })); }
-    if (c) { c.value = ""; c.dispatchEvent(new Event("input", { bubbles: true })); }
-    if (h) { h.value = "3200"; h.dispatchEvent(new Event("input", { bubbles: true })); }
-    scrollToStep(1);
-  }
-  (function initUxEnhancements() {
-    const pill = document.getElementById("tb-gate-summary");
-    function syncGatePill() {
-      if (!pill) return;
-      let passed = 0;
-      for (let i = 1; i <= 4; i++) {
-        const pg = document.getElementById("pg" + i);
-        if (pg && pg.classList.contains("open")) passed++;
-      }
-      pill.textContent = passed + " / 4 Gates Passed";
-      pill.style.background = passed === 4 ? "var(--ok-bg)" : "var(--accent-bg)";
-      pill.style.color = passed === 4 ? "var(--ok)" : "var(--accent)";
-      pill.style.borderColor = passed === 4 ? "var(--ok)" : "#c5dcf5";
-    }
-    const obs = new MutationObserver(syncGatePill);
-    for (let i = 1; i <= 4; i++) {
-      const pg = document.getElementById("pg" + i);
-      if (pg) obs.observe(pg, { attributes: true, attributeFilter: ["class"] });
-    }
-    syncGatePill();
-
-    if ("IntersectionObserver" in window) {
-      const btns = document.querySelectorAll(".proc-step-btn");
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const num = entry.target.id.replace("step-", "");
-            btns.forEach((b) => b.classList.toggle("active-step", b.dataset.step === num));
-          }
-        });
-      }, { rootMargin: "-20% 0px -65% 0px" });
-      for (let i = 1; i <= 5; i++) {
-        const st = document.getElementById("step-" + i);
-        if (st) io.observe(st);
-      }
-    }
-  })();
-</script>
 </body></html>`;
 
       const st = document.getElementById('rpt-status');
@@ -3058,4 +2995,67 @@ tr:nth-child(even) td{background:#fafbfc}
 })();
 </script>
 
+
+<script>
+  function scrollToStep(n) {
+    const el = document.getElementById("step-" + n);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function jumpNextPending() {
+    for (let i = 1; i <= 4; i++) {
+      const pg = document.getElementById("pg" + i);
+      if (pg && !pg.classList.contains("open")) {
+        scrollToStep(i);
+        return;
+      }
+    }
+    scrollToStep(5);
+  }
+  function resetWorkflow() {
+    const p = document.getElementById("s1-project");
+    const c = document.getElementById("s1-customer");
+    const h = document.getElementById("s1-height");
+    if (p) { p.value = ""; p.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (c) { c.value = ""; c.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (h) { h.value = "3200"; h.dispatchEvent(new Event("input", { bubbles: true })); }
+    scrollToStep(1);
+  }
+  (function initUxEnhancements() {
+    const pill = document.getElementById("tb-gate-summary");
+    function syncGatePill() {
+      if (!pill) return;
+      let passed = 0;
+      for (let i = 1; i <= 4; i++) {
+        const pg = document.getElementById("pg" + i);
+        if (pg && pg.classList.contains("open")) passed++;
+      }
+      pill.textContent = passed + " / 4 Gates Passed";
+      pill.style.background = passed === 4 ? "var(--ok-bg)" : "var(--accent-bg)";
+      pill.style.color = passed === 4 ? "var(--ok)" : "var(--accent)";
+      pill.style.borderColor = passed === 4 ? "var(--ok)" : "#c5dcf5";
+    }
+    const obs = new MutationObserver(syncGatePill);
+    for (let i = 1; i <= 4; i++) {
+      const pg = document.getElementById("pg" + i);
+      if (pg) obs.observe(pg, { attributes: true, attributeFilter: ["class"] });
+    }
+    syncGatePill();
+
+    if ("IntersectionObserver" in window) {
+      const btns = document.querySelectorAll(".proc-step-btn");
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const num = entry.target.id.replace("step-", "");
+            btns.forEach((b) => b.classList.toggle("active-step", b.dataset.step === num));
+          }
+        });
+      }, { rootMargin: "-20% 0px -65% 0px" });
+      for (let i = 1; i <= 5; i++) {
+        const st = document.getElementById("step-" + i);
+        if (st) io.observe(st);
+      }
+    }
+  })();
+</script>
 </body></html>
