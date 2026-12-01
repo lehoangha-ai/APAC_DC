@@ -186,7 +186,7 @@
         <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr auto;gap:10px;align-items:end;flex-wrap:wrap;">
           <div class="field" style="margin-bottom:0">
             <label>User Name</label>
-            <input id="tm-name" type="text" placeholder="e.g. Ha Le, Quan" autocomplete="off" />
+            <select id="tm-name" style="width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;background:#fff;"><option value="">Select user...</option></select>
           </div>
           <div class="field" style="margin-bottom:0">
             <label>Countries (comma-separated or All)</label>
@@ -234,10 +234,10 @@
           <div class="field" style="margin-bottom:0"><label>Height (mm)</label><input id="prj-height" type="number" value="3200" min="1000" max="9000" step="100" /></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">
-          <div class="field" style="margin-bottom:0"><label>Step 1 Assignee</label><input id="prj-s1" type="text" placeholder="e.g. Ha, Quan" /></div>
-          <div class="field" style="margin-bottom:0"><label>Step 2 Assignee</label><input id="prj-s2" type="text" placeholder="e.g. Quan, Ha" /></div>
-          <div class="field" style="margin-bottom:0"><label>Step 3 Assignee</label><input id="prj-s3" type="text" placeholder="e.g. A, Quan" /></div>
-          <div class="field" style="margin-bottom:0"><label>Step 4 Assignee</label><input id="prj-s4" type="text" placeholder="e.g. B" /></div>
+          <div class="field" style="margin-bottom:0"><label>Step 1 Assignee</label><select id="prj-s1" style="width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;background:#fff;"><option value="">Any / Unassigned</option></select></div>
+          <div class="field" style="margin-bottom:0"><label>Step 2 Assignee</label><select id="prj-s2" style="width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;background:#fff;"><option value="">Any / Unassigned</option></select></div>
+          <div class="field" style="margin-bottom:0"><label>Step 3 Assignee</label><select id="prj-s3" style="width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;background:#fff;"><option value="">Any / Unassigned</option></select></div>
+          <div class="field" style="margin-bottom:0"><label>Step 4 Assignee</label><select id="prj-s4" style="width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;background:#fff;"><option value="">Any / Unassigned</option></select></div>
           <button type="button" class="btn-save" id="btn-create-project" onclick="adminCreateProject()" style="height:38px;padding:0 18px;margin-top:0;">+ Create Project</button>
         </div>
       </div>
@@ -486,45 +486,19 @@
 
   /* ══ LOAD SUPABASE USERS VIA ADMIN API ══ */
   async function loadSupabaseUsers() {
-    const loadingEl = document.getElementById('users-loading');
-    const tableWrap = document.getElementById('users-table-wrap');
-    const errorEl   = document.getElementById('users-error');
-    const badge     = document.getElementById('user-count-badge');
-
-    loadingEl.style.display = 'block';
-    errorEl.style.display = 'none';
-
-    try {
-      const res = await fetch(`${SBURL}/auth/v1/admin/users`, {
-        headers: {
-          'apikey': SB_ADMIN_KEY,
-          'Authorization': `Bearer ${SB_ADMIN_KEY}`
-        }
-      });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message || `HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      renderUsers(data.users || []);
-    } catch(err) {
-      loadingEl.style.display = 'none';
-      badge.textContent = 'error';
-      badge.style.background = '#fff3e0'; badge.style.color = 'var(--warn)';
-      const isBrowserBlock = (err.message || '').includes('Forbidden use of secret API key in browser');
-      if (isBrowserBlock) {
-        errorEl.innerHTML = `
-          <strong>⚠️ Supabase Browser Security Guard:</strong> Supabase blocks secret keys when called directly from web browsers.<br/>
-          To manage users via GUI, please use 
-          <a href="https://supabase.com/dashboard/project/bkvnfrnqseqquewbcpqo/auth/users" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:underline;">
-            Supabase Dashboard → Authentication → Users ↗
-          </a> (click "Add user" → "Create user").
-        `;
-      } else {
-        errorEl.textContent = 'Admin API error: ' + err.message;
-      }
-      errorEl.style.display = 'block';
-    }
+    const errorEl = document.getElementById('users-error');
+    if (errorEl) errorEl.style.display = 'none';
+    const members = (_admCfg && _admCfg.members) ? _admCfg.members : [];
+    const mapped = members.map((m, i) => ({
+      id: m.id || ("usr-" + i),
+      email: m.email || m.name,
+      created_at: m.created_at || new Date().toISOString(),
+      last_sign_in_at: m.last_sign_in_at || null,
+      email_confirmed_at: m.created_at || new Date().toISOString(),
+      user_metadata: { name: m.name }
+    }));
+    renderUsers(mapped);
+    if (typeof syncUserDropdowns === "function") syncUserDropdowns();
   }
 
   function renderUsers(users) {
@@ -590,27 +564,26 @@
     btn.textContent = 'Adding…'; btn.disabled = true;
 
     try {
-      const res = await fetch(`${SBURL}/auth/v1/admin/users`, {
-        method: 'POST',
-        headers: {
-          'apikey': SB_ADMIN_KEY,
-          'Authorization': `Bearer ${SB_ADMIN_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          email: email,
-          password: pass,
-          email_confirm: true,
-          user_metadata: { name: name }
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || data.error_description || `HTTP ${res.status}`);
+      // Optional public Supabase signUp (best-effort, no secret key in browser)
+      if (typeof _sb !== "undefined" && _sb.auth) {
+        await _sb.auth.signUp({ email, password: pass, options: { data: { name } } }).catch(() => {});
       }
+      _admCfg.members = _admCfg.members || [];
+      const existingIdx = _admCfg.members.findIndex(m => (m.email || "").toLowerCase() === email || (m.name || "").toLowerCase() === name.toLowerCase());
+      const entry = {
+        id: "usr-" + Date.now(),
+        name,
+        email,
+        countries: "TH, MY, IN, ID, AU, KR, SG, VN",
+        steps: [1, 2, 3, 4],
+        created_at: new Date().toISOString()
+      };
+      if (existingIdx >= 0) _admCfg.members[existingIdx] = Object.assign(_admCfg.members[existingIdx], entry);
+      else _admCfg.members.push(entry);
+      saveAdminCfg();
+      renderAdminTeam();
 
-      showMsg('new-u-msg', 'success', `✓ User "${name}" (${email}) created successfully!`);
+      showMsg('new-u-msg', 'success', `User "${name}" (${email}) added to Directory!`);
       nameEl.value = '';
       emailEl.value = '';
       passEl.value = '';
@@ -623,51 +596,11 @@
   }
 
   async function adminDeleteUser(userId, email) {
-    if (!confirm(`Are you sure you want to delete user "${email}"?\n\nThis user will no longer be able to log in.`)) {
-      return;
-    }
-
-    try {
-      const res = await fetch(`${SBURL}/auth/v1/admin/users/${userId}`, {
-        method: 'DELETE',
-        headers: {
-          'apikey': SB_ADMIN_KEY,
-          'Authorization': `Bearer ${SB_ADMIN_KEY}`
-        }
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || `HTTP ${res.status}`);
-      }
-
-      alert(`User ${email} deleted successfully.`);
-      await loadSupabaseUsers();
-    } catch(err) {
-      alert('Error deleting user: ' + err.message);
-    }
+    _admCfg.members = (_admCfg.members || []).filter(m => m.id !== userId && m.email !== email);
+    saveAdminCfg();
+    renderAdminTeam();
+    await loadSupabaseUsers();
   }
-
-  /* ══ BOOT ══ */
-  (async function boot() {
-    /* Self-service password reset via #reset hash */
-    if (location.hash === '#reset' || location.search.includes('reset=1')) {
-      try {
-        localStorage.removeItem(ADMIN_KEY);
-        sessionStorage.removeItem(SESSION_KEY);
-        history.replaceState(null, '', location.pathname);
-        alert('Admin password has been reset to default: "admin"');
-      } catch(e) {}
-    }
-
-    await ensureDefaultPassword();
-    /* Check session */
-    let sess = false;
-    try { sess = !!sessionStorage.getItem(SESSION_KEY); } catch(e){}
-    if (sess) {
-      enterDash();
-    }
-  })();
 
   /* ══ TEAM PERMISSIONS & PROJECT CREATION (localStorage) ══ */
   const _ADM_CFG_KEY = "knauf_suprawall_admin_config_v1";
@@ -679,6 +612,26 @@
 
   function saveAdminCfg() {
     try { localStorage.setItem(_ADM_CFG_KEY, JSON.stringify(_admCfg)); } catch (e) {}
+  }
+
+
+  function syncUserDropdowns() {
+    const members = (_admCfg && _admCfg.members) ? _admCfg.members : [];
+    const tmSel = document.getElementById("tm-name");
+    if (tmSel) {
+      const cur = tmSel.value;
+      tmSel.innerHTML = '<option value="">Select user...</option>' +
+        members.map(m => `<option value="${m.name}">${m.name}${m.email ? " (" + m.email + ")" : ""}</option>`).join("");
+      if (cur) tmSel.value = cur;
+    }
+    [1, 2, 3, 4].forEach(n => {
+      const s = document.getElementById("prj-s" + n);
+      if (!s) return;
+      const cur = s.value;
+      s.innerHTML = '<option value="">Any / Unassigned</option>' +
+        members.map(m => `<option value="${m.name}">${m.name}${m.email ? " (" + m.email + ")" : ""}</option>`).join("");
+      if (cur) s.value = cur;
+    });
   }
 
   function renderAdminTeam() {
@@ -706,7 +659,7 @@
     const countries = (document.getElementById("tm-countries")?.value || "TH, MY, IN, ID").trim();
     const steps = [1,2,3,4].filter(s => document.getElementById("tm-s" + s)?.checked);
     const existing = _admCfg.members.findIndex(m => m.name.toLowerCase() === name.toLowerCase());
-    if (existing >= 0) _admCfg.members[existing] = { name, countries, steps };
+    if (existing >= 0) _admCfg.members[existing] = Object.assign(_admCfg.members[existing], { name, countries, steps });
     else _admCfg.members.push({ name, countries, steps });
     document.getElementById("tm-name").value = "";
     saveAdminCfg();
@@ -783,5 +736,6 @@
 
   renderAdminTeam();
   renderAdminProjects();
+  syncUserDropdowns();
 </script>
 </body></html>
