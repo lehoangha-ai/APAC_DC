@@ -1,18 +1,20 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
-  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
-  <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet">
-  <title>Knauf Suprawall Calc Workflow</title>
-  <meta name="claude:viewport-fit-sides" content="cover">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
-  <style>
-:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Knauf Suprawall Calc Workflow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>
+  /* Force light mode regardless of viewer system theme or app dark toggle */
+  document.documentElement.setAttribute('data-theme','light');
+  document.documentElement.style.colorScheme = 'light';
+  /* Re-apply on any mutation the host may make */
+  new MutationObserver(function(){
+    if(document.documentElement.getAttribute('data-theme') !== 'light'){
+      document.documentElement.setAttribute('data-theme','light');
+    }
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
 
+<style>
   /* Layout: vertical flow with 5 swim-lane stages */
   :root {
     color-scheme: light;
@@ -707,187 +709,136 @@
     .tab-row { flex-direction: column; }
   }
 
+  /* ══ 2-column layout ══ */
+  .page-layout {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+    align-items: start;
+  }
+  .main-flow { min-width: 0; }
+  .sticky-sidebar {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
 
-  #auth-overlay {
-    position: fixed; inset: 0; z-index: 9999;
-    background: #f0f2f7;
-    display: flex; align-items: center; justify-content: center;
-    font-family: 'Inter', system-ui, sans-serif;
-    color-scheme: light;
+  /* ══ Gate components ══ */
+  .gate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2px 0;
   }
-  #auth-card {
-    background: #fff;
-    border: 1px solid #dde1ea;
-    border-radius: 16px;
-    box-shadow: 0 4px 32px rgba(0,0,0,.12);
-    width: 100%; max-width: 400px;
-    padding: 36px 32px 28px;
+  .gate-line { width: 2px; height: 14px; background: var(--border); }
+  .gate-body {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-card);
+    box-shadow: var(--shadow);
   }
-  #auth-logo {
-    display: flex; align-items: center; gap: 10px;
-    margin-bottom: 24px;
+  .gate-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
   }
-  #auth-logo-icon {
-    width: 40px; height: 40px; border-radius: 10px;
-    background: #1b55e2;
-    display: flex; align-items: center; justify-content: center;
-    color: #fff; font-size: 18px; font-weight: 700;
-    font-family: 'Space Grotesk', sans-serif; flex-shrink: 0;
+  .gate-status { font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; }
+  .gate-status.pending { color: var(--fg-muted); }
+  .gate-status.open    { color: var(--ok); }
+  .gate-status.blocked { color: var(--check); }
+  .gate-desc { font-size: 10.5px; color: var(--fg-muted); font-family: 'JetBrains Mono', monospace; }
+  .gate-criteria {
+    font-size: 9.5px; color: var(--fg-muted);
+    margin-top: 3px; font-family: 'JetBrains Mono', monospace; text-align: center;
   }
-  #auth-logo-text { line-height: 1.25; }
-  #auth-logo-text strong { font-family: 'Space Grotesk',sans-serif; font-size: 15px; color: #1a1e27; display: block; }
-  #auth-logo-text span   { font-size: 11px; color: #5a6070; }
-  .auth-tabs {
-    display: flex; gap: 2px; background: #f0f2f7;
-    border-radius: 8px; padding: 3px; margin-bottom: 24px;
+
+  /* ══ Sidebar cards ══ */
+  .sb-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
   }
-  .auth-tab {
-    flex: 1; padding: 7px; border: none; border-radius: 6px;
-    font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600;
-    cursor: pointer; transition: all .15s; background: transparent; color: #5a6070;
+  .sb-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--fg-muted); margin-bottom: 10px;
   }
-  .auth-tab.active { background: #fff; color: #1a1e27; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
-  .auth-field { margin-bottom: 14px; }
-  .auth-field label {
-    display: block; font-size: 11px; font-weight: 600;
-    letter-spacing: .06em; text-transform: uppercase;
-    color: #5a6070; margin-bottom: 5px;
+  .sb-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 11.5px;
   }
-  .auth-field input {
-    width: 100%; padding: 9px 12px; font-size: 13.5px;
-    font-family: 'Inter', sans-serif;
-    border: 1.5px solid #dde1ea; border-radius: 8px;
-    background: #fff; color: #1a1e27; outline: none;
-    transition: border-color .15s; color-scheme: light;
-    box-sizing: border-box;
-  }
-  .auth-field input:focus { border-color: #1b55e2; }
-  #auth-signin-btn, #auth-signup-btn {
-    width: 100%; padding: 10px; margin-top: 6px;
-    background: #1b55e2; color: #fff; border: none; border-radius: 8px;
-    font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600;
-    cursor: pointer; transition: opacity .15s;
-  }
-  #auth-signin-btn:hover, #auth-signup-btn:hover { opacity: .88; }
-  #auth-error {
-    display: none; margin-top: 12px; padding: 9px 12px;
-    background: #fff3e0; border: 1px solid #c46b00; border-radius: 7px;
-    font-size: 12px; color: #c46b00; font-weight: 500;
-  }
-  #auth-success {
-    display: none; margin-top: 12px; padding: 9px 12px;
-    background: #e6f4ec; border: 1px solid #1a7a3c; border-radius: 7px;
-    font-size: 12px; color: #1a7a3c; font-weight: 500;
-  }
-  /* Auth bar (shown when signed in) */
-  #auth-bar {
-    display: none;
-    position: sticky; top: 0; z-index: 100;
-    background: #fff; border-bottom: 1px solid #dde1ea;
-    padding: 8px max(16px, env(safe-area-inset-left,0px));
-    padding-right: max(16px, env(safe-area-inset-right,0px));
+  .sb-row:last-child { border-bottom: none; }
+  .sb-key { color: var(--fg-muted); font-size: 11px; flex-shrink: 0; }
+  .sb-val { font-weight: 500; text-align: right; min-width: 0; word-break: break-word; }
+  .sb-chk {
     display: flex; align-items: center; justify-content: space-between;
-    font-family: 'Space Grotesk', sans-serif;
-    color-scheme: light;
+    gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 11px;
   }
-  #auth-bar-left { display: flex; align-items: center; gap: 8px; }
-  #auth-bar-logo {
-    width: 26px; height: 26px; border-radius: 6px;
-    background: #1b55e2; color: #fff; font-size: 12px; font-weight: 700;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  .sb-chk:last-child { border-bottom: none; }
+  .sb-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5px; font-weight: 700; padding: 2px 6px; border-radius: 3px; flex-shrink: 0;
   }
-  #auth-bar-title { font-size: 12px; font-weight: 600; color: #1a1e27; }
-  #auth-bar-right { display: flex; align-items: center; gap: 10px; }
-  #auth-bar-email { font-size: 11.5px; color: #5a6070; }
-  #auth-signout-btn {
-    padding: 5px 12px; border-radius: 6px; border: 1.5px solid #dde1ea;
-    background: transparent; font-family: 'Space Grotesk',sans-serif;
-    font-size: 11.5px; font-weight: 600; color: #5a6070; cursor: pointer;
-    transition: all .15s;
+  .sb-badge.ok   { background: var(--ok-bg);    color: var(--ok); }
+  .sb-badge.fail { background: var(--check-bg); color: var(--check); }
+  .sb-badge.na   { background: var(--bg); color: var(--fg-muted); border: 1px solid var(--border); }
+  .sb-overall {
+    margin-top: 10px; padding: 8px; border-radius: 7px; text-align: center;
+    font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700;
+    background: var(--bg); border: 1px solid var(--border); color: var(--fg-muted);
+    transition: all .3s;
   }
-  #auth-signout-btn:hover { border-color: #c46b00; color: #c46b00; }
-  #auth-admin-btn {
-    padding: 5px 12px; border-radius: 6px; border: 1.5px solid #dde1ea;
-    background: transparent; font-family: 'Space Grotesk',sans-serif;
-    font-size: 11.5px; font-weight: 600; color: #1b55e2;
-    text-decoration: none; transition: all .15s;
+
+  /* ══ Process chart in sidebar ══ */
+  .proc-step { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .proc-dot {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; font-family: 'Space Grotesk', sans-serif;
+    flex-shrink: 0; border: 2px solid var(--border); background: var(--bg); color: var(--fg-muted);
+    transition: all .2s;
   }
-  #auth-admin-btn:hover { background: #eef2fd; border-color: #1b55e2; }
+  .proc-dot.done { background: var(--ok);     color: #fff; border-color: var(--ok); }
+  .proc-dot.fail { background: var(--check-bg); color: var(--check); border-color: var(--check); }
+  .proc-label { font-size: 11px; font-weight: 500; color: var(--fg); }
+  .proc-sub   { font-size: 9.5px; color: var(--fg-muted); font-family: 'JetBrains Mono', monospace; }
+  .proc-gate-row {
+    display: flex; align-items: center; gap: 8px; padding: 2px 0 2px 11px;
+  }
+  .proc-gate-vline { width: 2px; height: 14px; background: var(--border); border-radius: 1px; flex-shrink: 0; }
+  .proc-gate-pill {
+    font-family: 'JetBrains Mono', monospace; font-size: 8.5px; font-weight: 600;
+    padding: 2px 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--fg-muted); transition: all .2s;
+  }
+  .proc-gate-pill.open    { background: var(--ok-bg);    color: var(--ok);    border-color: var(--ok); }
+  .proc-gate-pill.blocked { background: var(--check-bg); color: var(--check); border-color: var(--check); }
 
-  </style>
-  <script>
-
-  /* Force light mode regardless of viewer system theme or app dark toggle */
-  document.documentElement.setAttribute('data-theme','light');
-  document.documentElement.style.colorScheme = 'light';
-  /* Re-apply on any mutation the host may make */
-  new MutationObserver(function(){
-    if(document.documentElement.getAttribute('data-theme') !== 'light'){
-      document.documentElement.setAttribute('data-theme','light');
-    }
-  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-
-  </script>
-</head>
-<body>
-
-<!-- Auth bar (sticky top, visible when signed in) -->
-<div id="auth-bar">
-  <div id="auth-bar-left">
-    <div id="auth-bar-logo">K</div>
-    <span id="auth-bar-title">Knauf Suprawall Calc</span>
-  </div>
-  <div id="auth-bar-right">
-    <span id="auth-bar-email"></span>
-    <a id="auth-admin-btn" href="admin.html" target="_blank" rel="noopener">Admin ↗</a>
-    <button id="auth-signout-btn" onclick="authSignOut()">Sign out</button>
-  </div>
-</div>
-
-<!-- Auth overlay (shown when not signed in) -->
-<div id="auth-overlay">
-  <div id="auth-card">
-    <div id="auth-logo">
-      <div id="auth-logo-icon">K</div>
-      <div id="auth-logo-text">
-        <strong>Knauf Suprawall Calc</strong>
-        <span>APAC Data Centers · Structural Workflow</span>
-      </div>
-    </div>
-    <div style="font-family:'Space Grotesk',sans-serif;font-size:13.5px;font-weight:700;color:#1a1e27;margin-bottom:18px;display:flex;align-items:center;gap:7px;">
-      <span style="width:7px;height:7px;border-radius:50%;background:#1b55e2;display:inline-block;"></span>
-      Authorized Sign In
-    </div>
-    <div id="auth-signin-form">
-      <div class="auth-field">
-        <label>Email or Username</label>
-        <input id="si-email" type="text" placeholder="you@company.com or admin" autocomplete="username" />
-      </div>
-      <div class="auth-field">
-        <label>Password</label>
-        <input id="si-password" type="password" placeholder="••••••••" autocomplete="current-password"
-          onkeydown="if(event.key==='Enter')authSignIn()" />
-      </div>
-      <button id="auth-signin-btn" onclick="authSignIn()">Sign in</button>
-    </div>
-    <div id="auth-error"></div>
-    <div id="auth-success"></div>
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #edf0f5;text-align:center;">
-      <a href="admin.html" target="_blank" rel="noopener"
-        style="font-size:11.5px;font-weight:600;color:#1b55e2;text-decoration:none;
-               font-family:'Space Grotesk',sans-serif;letter-spacing:.03em;
-               display:inline-flex;align-items:center;gap:4px;opacity:.8;transition:opacity .15s;"
-        onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.8'">
-        ⚙ Admin Console
-      </a>
-    </div>
-  </div>
-</div>
-
-
+  @media (max-width: 860px) {
+    .page-layout { grid-template-columns: 1fr; }
+    .sticky-sidebar { position: static; }
+  }
+</style>
 
 <div id="main-content" style="display:none">
-
 <div class="page-header">
   <div class="eyebrow">
     <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M4 6h4M6 4v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -905,6 +856,8 @@
   <div class="legend-item"><span class="legend-dot" style="background:var(--ok)"></span>Conclusion</div>
 </div>
 
+<div class="page-layout">
+<div class="main-flow">
 <div class="flow">
 
   <!-- ══ STAGE 1: User Input ══ -->
@@ -1058,9 +1011,15 @@
 
   </div>
 
-  <div class="connector">
-    <svg width="16" height="24" viewBox="0 0 16 24" fill="none"><line x1="8" y1="0" x2="8" y2="18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><polyline points="4,16 8,22 12,16" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>
-    <span class="connector-label">country known → load region fixed</span>
+  <div class="gate" id="gate-1">
+    <div class="gate-line"></div>
+    <div class="gate-body">
+      <span class="gate-num">Gate 1</span>
+      <span class="gate-status pending" id="g1-status">◌ PENDING</span>
+      <span class="gate-desc">Standards &amp; country locked</span>
+    </div>
+    <div class="gate-criteria" id="g1-criteria">Project name · Country · Height ≥ 1000 mm</div>
+    <div class="gate-line"></div>
   </div>
 
   <!-- ══ STAGE 2: System Selection ══ -->
@@ -2393,9 +2352,15 @@ tr:nth-child(even) td{background:#fafbfc}
     }
   </script>
 
-  <div class="connector">
-    <svg width="16" height="24" viewBox="0 0 16 24" fill="none"><line x1="8" y1="0" x2="8" y2="18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><polyline points="4,16 8,22 12,16" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>
-    <span class="connector-label">model in RSAP 2021 → run FEA</span>
+  <div class="gate" id="gate-2">
+    <div class="gate-line"></div>
+    <div class="gate-body">
+      <span class="gate-num">Gate 2</span>
+      <span class="gate-status pending" id="g2-status">◌ PENDING</span>
+      <span class="gate-desc">System configuration confirmed</span>
+    </div>
+    <div class="gate-criteria" id="g2-criteria">Config tab selected · Section properties available</div>
+    <div class="gate-line"></div>
   </div>
 
   <!-- ══ STAGE 3: RSAP Outputs ══ -->
@@ -2519,9 +2484,15 @@ tr:nth-child(even) td{background:#fafbfc}
     </div>
   </div>
 
-  <div class="connector">
-    <svg width="16" height="24" viewBox="0 0 16 24" fill="none"><line x1="8" y1="0" x2="8" y2="18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><polyline points="4,16 8,22 12,16" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>
-    <span class="connector-label">engine runs checks automatically → no manual paste</span>
+  <div class="gate" id="gate-3">
+    <div class="gate-line"></div>
+    <div class="gate-body">
+      <span class="gate-num">Gate 3</span>
+      <span class="gate-status pending" id="g3-status">◌ PENDING</span>
+      <span class="gate-desc">FEA results imported</span>
+    </div>
+    <div class="gate-criteria" id="g3-criteria">RSAP .xlsx file parsed · 5 values extracted</div>
+    <div class="gate-line"></div>
   </div>
 
   <!-- ══ STAGE 4: Excel Checks ══ -->
@@ -2582,9 +2553,15 @@ tr:nth-child(even) td{background:#fafbfc}
     </div>
   </div>
 
-  <div class="connector">
-    <svg width="16" height="24" viewBox="0 0 16 24" fill="none"><line x1="8" y1="0" x2="8" y2="18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><polyline points="4,16 8,22 12,16" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>
-    <span class="connector-label">all checks passed → conclusion</span>
+  <div class="gate" id="gate-4">
+    <div class="gate-line"></div>
+    <div class="gate-body">
+      <span class="gate-num">Gate 4</span>
+      <span class="gate-status pending" id="g4-status">◌ PENDING</span>
+      <span class="gate-desc">All structural checks clear</span>
+    </div>
+    <div class="gate-criteria" id="g4-criteria">a. Bending · b. Deflection · c. Board σ · d1-d2. Bolts</div>
+    <div class="gate-line"></div>
   </div>
 
   <!-- ══ STAGE 5: Conclusion ══ -->
@@ -2687,102 +2664,440 @@ tr:nth-child(even) td{background:#fafbfc}
   <span>This calculation is provided by Knauf Vietnam as an advisory document. It must be reviewed and approved by the Developer, Project Management, or a licensed Structural Engineer before application to any project.</span>
 </div>
 
+</div><!-- /.main-flow -->
+
+<aside class="sticky-sidebar">
+  <!-- Process Chart -->
+  <div class="sb-card">
+    <div class="sb-title">📐 Workflow Progress</div>
+    <div class="proc-step">
+      <div class="proc-dot" id="pd1">1</div>
+      <div><div class="proc-label">Project Inputs</div><div class="proc-sub">Step 1 · User Input</div></div>
+    </div>
+    <div class="proc-gate-row">
+      <div class="proc-gate-vline"></div>
+      <span class="proc-gate-pill" id="pg1">◌</span>
+      <span style="font-size:9.5px;color:var(--fg-muted);">Gate 1</span>
+    </div>
+    <div class="proc-step">
+      <div class="proc-dot" id="pd2">2</div>
+      <div><div class="proc-label">System Config</div><div class="proc-sub">Step 2 · Library</div></div>
+    </div>
+    <div class="proc-gate-row">
+      <div class="proc-gate-vline"></div>
+      <span class="proc-gate-pill" id="pg2">◌</span>
+      <span style="font-size:9.5px;color:var(--fg-muted);">Gate 2</span>
+    </div>
+    <div class="proc-step">
+      <div class="proc-dot" id="pd3">3</div>
+      <div><div class="proc-label">RSAP Import</div><div class="proc-sub">Step 3 · FEA Solver</div></div>
+    </div>
+    <div class="proc-gate-row">
+      <div class="proc-gate-vline"></div>
+      <span class="proc-gate-pill" id="pg3">◌</span>
+      <span style="font-size:9.5px;color:var(--fg-muted);">Gate 3</span>
+    </div>
+    <div class="proc-step">
+      <div class="proc-dot" id="pd4">4</div>
+      <div><div class="proc-label">Struct. Checks</div><div class="proc-sub">Step 4 · 5 Checks</div></div>
+    </div>
+    <div class="proc-gate-row">
+      <div class="proc-gate-vline"></div>
+      <span class="proc-gate-pill" id="pg4">◌</span>
+      <span style="font-size:9.5px;color:var(--fg-muted);">Gate 4</span>
+    </div>
+    <div class="proc-step">
+      <div class="proc-dot" id="pd5">5</div>
+      <div><div class="proc-label">Report Export</div><div class="proc-sub">Step 5 · Conclusion</div></div>
+    </div>
+  </div>
+
+  <!-- Project Snapshot -->
+  <div class="sb-card">
+    <div class="sb-title">🗂 Project Snapshot</div>
+    <div class="sb-row"><span class="sb-key">Project</span><span class="sb-val" id="sb-proj">—</span></div>
+    <div class="sb-row"><span class="sb-key">Height</span><span class="sb-val" id="sb-height">—</span></div>
+    <div class="sb-row"><span class="sb-key">Country</span><span class="sb-val" id="sb-country">—</span></div>
+    <div class="sb-row"><span class="sb-key">System</span><span class="sb-val" id="sb-sys">C51 @ 305</span></div>
+  </div>
+
+  <!-- Structural Checks -->
+  <div class="sb-card">
+    <div class="sb-title">🔢 Structural Checks</div>
+    <div class="sb-chk"><span>a. Bending σ</span><span class="sb-badge na" id="sbk-a">—</span></div>
+    <div class="sb-chk"><span>b. Deflection</span><span class="sb-badge na" id="sbk-b">—</span></div>
+    <div class="sb-chk"><span>c. Board σ</span><span class="sb-badge na" id="sbk-c">—</span></div>
+    <div class="sb-chk"><span>d1. Bolt shear</span><span class="sb-badge na" id="sbk-d1">—</span></div>
+    <div class="sb-chk"><span>d2. Bolt axial</span><span class="sb-badge na" id="sbk-d2">—</span></div>
+    <div class="sb-overall" id="sb-overall-box">◌ AWAITING IMPORT</div>
+  </div>
+</aside>
+
+</div><!-- /.page-layout -->
 
 </div><!-- /#main-content -->
+
+<!-- ══ GATE + SIDEBAR ENGINE ══ -->
+<script>
+(function() {
+  'use strict';
+
+  // ── Core update ───────────────────────────────────────────
+  function updateAll() {
+    // Read live DOM state
+    const proj   = (document.getElementById('s1-project')?.value || '').trim();
+    const height = parseFloat(document.getElementById('s1-height')?.value || '0');
+
+    // Country: active pill
+    const pillEl = document.querySelector('.country-pill.active, [class*="pill-active"]');
+    const country = pillEl ? (pillEl.dataset.code || pillEl.textContent.trim().slice(0,2)) : '—';
+
+    // System tab
+    const tabEl = document.querySelector('.sys-tab.active, .tab-btn.active, [data-active="true"]');
+    const sysTxt = tabEl ? tabEl.textContent.trim() : 'C51 @ 305';
+
+    // Check results from DOM
+    const ovEl = document.getElementById('chk-overall');
+    const ovTxt = (ovEl ? ovEl.textContent || ovEl.innerText || '' : '').toUpperCase();
+    const rsapDone = ovTxt.includes('PASS') || ovTxt.includes('FAIL');
+    const allOk   = rsapDone && !ovTxt.includes('FAIL');
+
+    // ── Gate logic ──────────────────────────────────────────
+    const g1 = proj !== '' && height >= 1000;
+    const g2 = g1; // system is always pre-selected (C51 @ 305 default)
+    const g3 = rsapDone;
+    const g4 = allOk;
+
+    setGate(1, g1 ? 'open' : 'pending',
+            g1 ? 'Project info & standards set'
+               : 'Fill project name · select country · enter height ≥ 1000mm');
+
+    setGate(2, g2 ? 'open' : 'pending',
+            g2 ? (sysTxt + ' · section properties available')
+               : 'Complete Step 1 first');
+
+    setGate(3, g3 ? 'open' : 'pending',
+            g3 ? 'RSAP .xlsx parsed · 5 values extracted'
+               : 'Import RSAP export file (.xlsx)');
+
+    setGate(4, g4 ? 'open' : (g3 ? 'blocked' : 'pending'),
+            g4 ? 'All 5 structural checks PASS ✓'
+               : (g3 ? '1 or more checks FAIL — review' : 'Import RSAP file first'));
+
+    // ── Process chart dots ───────────────────────────────────
+    const dotStates = [g1, g2, g3, g4, false];
+    for (let i = 1; i <= 5; i++) {
+      const el = document.getElementById('pd' + i);
+      if (el) el.className = 'proc-dot' + (dotStates[i-1] ? ' done' : '');
+    }
+
+    // ── Snapshot ─────────────────────────────────────────────
+    const sv = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    sv('sb-proj',    proj   || '—');
+    sv('sb-height',  height >= 1 ? height + ' mm' : '—');
+    sv('sb-country', country || '—');
+    sv('sb-sys',     sysTxt);
+
+    // ── Individual check badges ───────────────────────────────
+    [['chk-a','sbk-a'],['chk-b','sbk-b'],['chk-c','sbk-c'],
+     ['chk-d1','sbk-d1'],['chk-d2','sbk-d2']].forEach(([src, tgt]) => {
+      const srcEl = document.getElementById(src);
+      const tgtEl = document.getElementById(tgt);
+      if (!tgtEl) return;
+      const cls = srcEl ? srcEl.className : '';
+      const txt = srcEl ? (srcEl.textContent || '').toUpperCase() : '';
+      const isPass = cls.includes('pass') || txt.includes('PASS') || txt.includes('OK');
+      const isFail = cls.includes('fail') || txt.includes('FAIL');
+      if (isPass)      { tgtEl.className = 'sb-badge ok';   tgtEl.textContent = 'PASS'; }
+      else if (isFail) { tgtEl.className = 'sb-badge fail';  tgtEl.textContent = 'FAIL'; }
+      else             { tgtEl.className = 'sb-badge na';    tgtEl.textContent = '—'; }
+    });
+
+    // ── Overall verdict box ───────────────────────────────────
+    const sb = document.getElementById('sb-overall-box');
+    if (sb) {
+      if (allOk) {
+        sb.style.cssText = 'background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok);';
+        sb.textContent = '✓ ALL CHECKS PASS';
+      } else if (g3 && !allOk) {
+        sb.style.cssText = 'background:var(--check-bg);color:var(--check);border:1px solid var(--check);';
+        sb.textContent = '✗ CHECK(S) FAILED';
+      } else {
+        sb.style.cssText = '';
+        sb.textContent = '◌ AWAITING IMPORT';
+      }
+    }
+  }
+
+  function setGate(n, status, criteria) {
+    const sEl = document.getElementById('g' + n + '-status');
+    const cEl = document.getElementById('g' + n + '-criteria');
+    const pEl = document.getElementById('pg' + n);
+    const labels = {open:'✓ OPEN', blocked:'✗ BLOCKED', pending:'◌ PENDING'};
+    if (sEl) { sEl.textContent = labels[status] || labels.pending; sEl.className = 'gate-status ' + status; }
+    if (cEl && criteria) cEl.textContent = criteria;
+    if (pEl) {
+      pEl.textContent = status === 'open' ? '✓ OPEN' : status === 'blocked' ? '✗' : '◌';
+      pEl.className = 'proc-gate-pill' + (status !== 'pending' ? ' ' + status : '');
+    }
+  }
+
+  // ── Event hooks ─────────────────────────────────────────────
+  // Input changes (project name, height)
+  document.addEventListener('input', updateAll);
+  // Clicks (country pills, system tabs, file import)
+  document.addEventListener('click', () => setTimeout(updateAll, 100));
+  // File change (RSAP import)
+  document.addEventListener('change', updateAll);
+
+  // Observe chk-overall for RSAP result injection
+  function attachObserver() {
+    const ovEl = document.getElementById('chk-overall');
+    if (ovEl) {
+      new MutationObserver(updateAll).observe(ovEl,
+        {childList: true, subtree: true, characterData: true, attributes: true});
+    }
+  }
+
+  // Run after DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { attachObserver(); updateAll(); });
+  } else {
+    attachObserver();
+    updateAll();
+  }
+})();
+</script>
+
+<!-- ══ SUPABASE CLIENT ══ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
+
+<!-- ══ AUTH OVERLAY ══ -->
+<style>
+  #auth-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: #f0f2f7;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Inter', system-ui, sans-serif;
+    color-scheme: light;
+  }
+  #auth-card {
+    background: #fff;
+    border: 1px solid #dde1ea;
+    border-radius: 16px;
+    box-shadow: 0 4px 32px rgba(0,0,0,.12);
+    width: 100%; max-width: 400px;
+    padding: 36px 32px 28px;
+  }
+  #auth-logo {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 24px;
+  }
+  #auth-logo-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: #1b55e2;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 18px; font-weight: 700;
+    font-family: 'Space Grotesk', sans-serif; flex-shrink: 0;
+  }
+  #auth-logo-text { line-height: 1.25; }
+  #auth-logo-text strong { font-family: 'Space Grotesk',sans-serif; font-size: 15px; color: #1a1e27; display: block; }
+  #auth-logo-text span   { font-size: 11px; color: #5a6070; }
+  .auth-tabs {
+    display: flex; gap: 2px; background: #f0f2f7;
+    border-radius: 8px; padding: 3px; margin-bottom: 24px;
+  }
+  .auth-tab {
+    flex: 1; padding: 7px; border: none; border-radius: 6px;
+    font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .15s; background: transparent; color: #5a6070;
+  }
+  .auth-tab.active { background: #fff; color: #1a1e27; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  .auth-field { margin-bottom: 14px; }
+  .auth-field label {
+    display: block; font-size: 11px; font-weight: 600;
+    letter-spacing: .06em; text-transform: uppercase;
+    color: #5a6070; margin-bottom: 5px;
+  }
+  .auth-field input {
+    width: 100%; padding: 9px 12px; font-size: 13.5px;
+    font-family: 'Inter', sans-serif;
+    border: 1.5px solid #dde1ea; border-radius: 8px;
+    background: #fff; color: #1a1e27; outline: none;
+    transition: border-color .15s; color-scheme: light;
+    box-sizing: border-box;
+  }
+  .auth-field input:focus { border-color: #1b55e2; }
+  #auth-signin-btn, #auth-signup-btn {
+    width: 100%; padding: 10px; margin-top: 6px;
+    background: #1b55e2; color: #fff; border: none; border-radius: 8px;
+    font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: opacity .15s;
+  }
+  #auth-signin-btn:hover, #auth-signup-btn:hover { opacity: .88; }
+  #auth-error {
+    display: none; margin-top: 12px; padding: 9px 12px;
+    background: #fff3e0; border: 1px solid #c46b00; border-radius: 7px;
+    font-size: 12px; color: #c46b00; font-weight: 500;
+  }
+  #auth-success {
+    display: none; margin-top: 12px; padding: 9px 12px;
+    background: #e6f4ec; border: 1px solid #1a7a3c; border-radius: 7px;
+    font-size: 12px; color: #1a7a3c; font-weight: 500;
+  }
+  /* Auth bar (shown when signed in) */
+  #auth-bar {
+    display: none;
+    position: sticky; top: 0; z-index: 100;
+    background: #fff; border-bottom: 1px solid #dde1ea;
+    padding: 8px max(16px, env(safe-area-inset-left,0px));
+    padding-right: max(16px, env(safe-area-inset-right,0px));
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: 'Space Grotesk', sans-serif;
+    color-scheme: light;
+  }
+  #auth-bar-left { display: flex; align-items: center; gap: 8px; }
+  #auth-bar-logo {
+    width: 26px; height: 26px; border-radius: 6px;
+    background: #1b55e2; color: #fff; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #auth-bar-title { font-size: 12px; font-weight: 600; color: #1a1e27; }
+  #auth-bar-right { display: flex; align-items: center; gap: 10px; }
+  #auth-bar-email { font-size: 11.5px; color: #5a6070; }
+  #auth-signout-btn {
+    padding: 5px 12px; border-radius: 6px; border: 1.5px solid #dde1ea;
+    background: transparent; font-family: 'Space Grotesk',sans-serif;
+    font-size: 11.5px; font-weight: 600; color: #5a6070; cursor: pointer;
+    transition: all .15s;
+  }
+  #auth-signout-btn:hover { border-color: #c46b00; color: #c46b00; }
+  #auth-admin-btn {
+    padding: 5px 12px; border-radius: 6px; border: 1.5px solid #dde1ea;
+    background: transparent; font-family: 'Space Grotesk',sans-serif;
+    font-size: 11.5px; font-weight: 600; color: #1b55e2;
+    text-decoration: none; transition: all .15s;
+  }
+  #auth-admin-btn:hover { background: #eef2fd; border-color: #1b55e2; }
+</style>
+
+<!-- Auth bar (sticky top, visible when signed in) -->
+<div id="auth-bar">
+  <div id="auth-bar-left">
+    <div id="auth-bar-logo">K</div>
+    <span id="auth-bar-title">Knauf Suprawall Calc</span>
+  </div>
+  <div id="auth-bar-right">
+    <span id="auth-bar-email"></span>
+    <a id="auth-admin-btn" href="admin.html" target="_blank" rel="noopener">Admin ↗</a>
+    <button id="auth-signout-btn" onclick="authSignOut()">Sign out</button>
+  </div>
+</div>
+
+<!-- Auth overlay (shown when not signed in) -->
+<div id="auth-overlay">
+  <div id="auth-card">
+    <div id="auth-logo">
+      <div id="auth-logo-icon">K</div>
+      <div id="auth-logo-text">
+        <strong>Knauf Suprawall Calc</strong>
+        <span>APAC Data Centers · Structural Workflow</span>
+      </div>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="authShowTab('signin')">Sign in</button>
+      <button class="auth-tab" onclick="authShowTab('signup')">Sign up</button>
+    </div>
+    <div id="auth-signin-form">
+      <div class="auth-field">
+        <label>Email</label>
+        <input id="si-email" type="email" placeholder="you@company.com" autocomplete="email" />
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input id="si-password" type="password" placeholder="••••••••" autocomplete="current-password"
+          onkeydown="if(event.key==='Enter')authSignIn()" />
+      </div>
+      <button id="auth-signin-btn" onclick="authSignIn()">Sign in</button>
+    </div>
+    <div id="auth-signup-form" style="display:none;">
+      <div class="auth-field">
+        <label>Email</label>
+        <input id="su-email" type="email" placeholder="you@company.com" autocomplete="email" />
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input id="su-password" type="password" placeholder="Create a password (min 6 chars)"
+          onkeydown="if(event.key==='Enter')authSignUp()" />
+      </div>
+      <button id="auth-signup-btn" onclick="authSignUp()">Create account</button>
+    </div>
+    <div id="auth-error"></div>
+    <div id="auth-success"></div>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #edf0f5;text-align:center;">
+      <a href="admin.html" target="_blank" rel="noopener"
+        style="font-size:11.5px;font-weight:600;color:#1b55e2;text-decoration:none;
+               font-family:'Space Grotesk',sans-serif;letter-spacing:.03em;
+               display:inline-flex;align-items:center;gap:4px;opacity:.8;transition:opacity .15s;"
+        onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.8'">
+        ⚙ Admin Console
+      </a>
+    </div>
+  </div>
+</div>
 
 <script>
   /* ══ KNAUF AUTH — Supabase email + password ══ */
   const _SBURL = 'https://bkvnfrnqseqquewbcpqo.supabase.co';
   const _SBKEY = 'sb_publishable__8xL8-Hn6UVlWYtzBunzdA_yY8bt16A';
-  let _sb = null;
-  try {
-    if (typeof supabase !== 'undefined' && supabase.createClient) {
-      _sb = supabase.createClient(_SBURL, _SBKEY);
-    }
-  } catch(e) {
-    console.warn('Supabase initialization error:', e);
-  }
-
-  /* ── Admin SSO & Local Auth Bridge ── */
-  const ADMIN_SALT = 'knauf_admin_apac_dc_salt_2024';
-  const ADMIN_KEY  = 'knauf_admin_v1';
-  const ADMIN_SESS = 'knauf_admin_sess';
-
-  async function checkAdminPassword(password) {
-    try {
-      const enc = new TextEncoder();
-      const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-      const bits = await crypto.subtle.deriveBits(
-        { name:'PBKDF2', salt:enc.encode(ADMIN_SALT), iterations:100000, hash:'SHA-256' },
-        keyMat, 256
-      );
-      const hash = Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2,'0')).join('');
-      const stored = localStorage.getItem(ADMIN_KEY);
-      if (stored) return hash === stored;
-      // Default fallback: "admin"
-      const defKeyMat = await crypto.subtle.importKey('raw', enc.encode('admin'), 'PBKDF2', false, ['deriveBits']);
-      const defBits = await crypto.subtle.deriveBits(
-        { name:'PBKDF2', salt:enc.encode(ADMIN_SALT), iterations:100000, hash:'SHA-256' },
-        defKeyMat, 256
-      );
-      const defHash = Array.from(new Uint8Array(defBits)).map(b => b.toString(16).padStart(2,'0')).join('');
-      return hash === defHash;
-    } catch(e) {
-      return false;
-    }
-  }
+  const _sb = supabase.createClient(_SBURL, _SBKEY);
 
   function authShowError(msg)   { const e=document.getElementById('auth-error');   e.textContent=msg; e.style.display='block'; document.getElementById('auth-success').style.display='none'; }
   function authShowSuccess(msg) { const e=document.getElementById('auth-success'); e.textContent=msg; e.style.display='block'; document.getElementById('auth-error').style.display='none'; }
   function authClearMessages()  { document.getElementById('auth-error').style.display='none'; document.getElementById('auth-success').style.display='none'; }
 
+  function authShowTab(tab) {
+    authClearMessages();
+    document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='signin'&&i===0)||(tab==='signup'&&i===1)));
+    document.getElementById('auth-signin-form').style.display = tab==='signin' ? '' : 'none';
+    document.getElementById('auth-signup-form').style.display = tab==='signup' ? '' : 'none';
+  }
+
   async function authSignIn() {
     authClearMessages();
-    const identifier = (document.getElementById('si-email')?.value || '').trim();
-    const pw         = document.getElementById('si-password')?.value || '';
-    if (!identifier) return authShowError('Enter your email or username.');
-    if (!pw)         return authShowError('Enter your password.');
-
+    const email = (document.getElementById('si-email')?.value || '').trim().toLowerCase();
+    const pw    = document.getElementById('si-password')?.value || '';
+    if (!email) return authShowError('Enter your email.');
+    if (!pw)    return authShowError('Enter your password.');
     const btn = document.getElementById('auth-signin-btn');
     if (btn) { btn.textContent = 'Signing in…'; btn.disabled = true; }
-
-    // Direct Admin Sign-in
-    if (identifier.toLowerCase() === 'admin') {
-      const isValid = await checkAdminPassword(pw);
-      if (btn) { btn.textContent = 'Sign in'; btn.disabled = false; }
-      if (isValid) {
-        try {
-          sessionStorage.setItem(ADMIN_SESS, '1');
-          localStorage.setItem(ADMIN_SESS, '1');
-        } catch(e){}
-        authEnterApp('admin (Administrator)');
-        return;
-      } else {
-        return authShowError('Incorrect admin password.');
-      }
-    }
-
-    if (!_sb) {
-      if (btn) { btn.textContent = 'Sign in'; btn.disabled = false; }
-      return authShowError('Supabase client failed to load. Please check connection and refresh.');
-    }
-
-    const { data, error } = await _sb.auth.signInWithPassword({ email: identifier.toLowerCase(), password: pw });
+    const { data, error } = await _sb.auth.signInWithPassword({ email, password: pw });
     if (btn) { btn.textContent = 'Sign in'; btn.disabled = false; }
     if (error) return authShowError(error.message);
     authEnterApp(data.user.email);
   }
 
+  async function authSignUp() {
+    authClearMessages();
+    const email = (document.getElementById('su-email')?.value || '').trim().toLowerCase();
+    const pw    = document.getElementById('su-password')?.value || '';
+    if (!email || !email.includes('@')) return authShowError('Enter a valid email address.');
+    if (pw.length < 6) return authShowError('Password must be at least 6 characters.');
+    const btn = document.getElementById('auth-signup-btn');
+    if (btn) { btn.textContent = 'Creating…'; btn.disabled = true; }
+    const { data, error } = await _sb.auth.signUp({ email, password: pw });
+    if (btn) { btn.textContent = 'Create account'; btn.disabled = false; }
+    if (error) return authShowError(error.message);
+    authShowSuccess('Account created! Signing you in…');
+    setTimeout(() => authEnterApp(email), 800);
+  }
+
   async function authSignOut() {
-    try {
-      sessionStorage.removeItem(ADMIN_SESS);
-      localStorage.removeItem(ADMIN_SESS);
-    } catch(e){}
-    if (_sb) await _sb.auth.signOut();
+    await _sb.auth.signOut();
     document.getElementById('main-content').style.display = 'none';
     document.getElementById('auth-bar').style.display = 'none';
     document.getElementById('auth-overlay').style.display = 'flex';
-    authClearMessages();
+    authShowTab('signin');
     document.getElementById('si-email').value = '';
     document.getElementById('si-password').value = '';
   }
@@ -2795,17 +3110,8 @@ tr:nth-child(even) td{background:#fafbfc}
     document.getElementById('auth-bar-email').textContent = email;
   }
 
-  /* ── Boot: restore existing Supabase or Admin session ── */
+  /* ── Boot: restore existing Supabase session ── */
   (async function authBoot() {
-    // Check Admin session bridge first
-    try {
-      if (sessionStorage.getItem(ADMIN_SESS) === '1' || localStorage.getItem(ADMIN_SESS) === '1') {
-        authEnterApp('admin (Administrator)');
-        return;
-      }
-    } catch(e){}
-
-    if (!_sb) return;
     try {
       const { data: { session } } = await _sb.auth.getSession();
       if (session) authEnterApp(session.user.email);
@@ -2813,8 +3119,7 @@ tr:nth-child(even) td{background:#fafbfc}
     _sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
         authEnterApp(session.user.email);
-      } else if (event === 'SIGNED_OUT' || (event === 'TOKEN_REFRESHED' && !session)) {
-        if (localStorage.getItem(ADMIN_SESS) === '1') return; // preserve admin session
+      } else if (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED' && !session) {
         document.getElementById('main-content').style.display = 'none';
         document.getElementById('auth-bar').style.display = 'none';
         document.getElementById('auth-overlay').style.display = 'flex';
