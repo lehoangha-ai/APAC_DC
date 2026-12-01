@@ -977,7 +977,23 @@
   .so-status.approved { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
   .so-status.rejected { background: #fdecec; color: #b91c1c; border-color: #ef4444; }
   .so-note { font-size: 11px; color: #b91c1c; font-style: italic; }
-  .so-actions { display: flex; align-items: center; gap: 6px; }
+  .so-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .so-actor-input {
+    padding: 5px 8px; font-size: 11.5px; font-family: 'Inter', sans-serif;
+    border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--fg);
+    width: 140px; outline: none;
+  }
+  .so-actor-input:focus { border-color: var(--accent); }
+  .audit-table {
+    width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px;
+  }
+  .audit-table th, .audit-table td {
+    text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border);
+  }
+  .audit-table th {
+    font-family: 'JetBrains Mono', monospace; font-size: 9.5px; text-transform: uppercase;
+    letter-spacing: .05em; color: var(--fg-muted); background: #f1f5f9;
+  }
   .so-btn {
     font-family: 'Space Grotesk', sans-serif;
     font-size: 11.5px; font-weight: 600;
@@ -1418,6 +1434,7 @@
         <span class="so-note" id="so-note-1"></span>
       </div>
       <div class="so-actions">
+        <input type="text" class="so-actor-input" id="so-actor-1" placeholder="Reviewer / Party" />
         <button type="button" class="so-btn so-btn-approve" id="so-app-1" onclick="setStageDecision(1, 'approved')">Approve</button>
         <button type="button" class="so-btn so-btn-reject" id="so-rej-1" onclick="promptStageReject(1)">Reject</button>
         <button type="button" class="so-btn so-btn-clear" id="so-clr-1" onclick="clearStageDecision(1)" style="display:none;">Clear</button>
@@ -1659,6 +1676,7 @@
         <span class="so-note" id="so-note-2"></span>
       </div>
       <div class="so-actions">
+        <input type="text" class="so-actor-input" id="so-actor-2" placeholder="Reviewer / Party" />
         <button type="button" class="so-btn so-btn-approve" id="so-app-2" onclick="setStageDecision(2, 'approved')">Approve</button>
         <button type="button" class="so-btn so-btn-reject" id="so-rej-2" onclick="promptStageReject(2)">Reject</button>
         <button type="button" class="so-btn so-btn-clear" id="so-clr-2" onclick="clearStageDecision(2)" style="display:none;">Clear</button>
@@ -2930,6 +2948,7 @@ tr:nth-child(even) td{background:#fafbfc}
         <span class="so-note" id="so-note-3"></span>
       </div>
       <div class="so-actions">
+        <input type="text" class="so-actor-input" id="so-actor-3" placeholder="Reviewer / Party" />
         <button type="button" class="so-btn so-btn-approve" id="so-app-3" onclick="setStageDecision(3, 'approved')">Approve</button>
         <button type="button" class="so-btn so-btn-reject" id="so-rej-3" onclick="promptStageReject(3)">Reject</button>
         <button type="button" class="so-btn so-btn-clear" id="so-clr-3" onclick="clearStageDecision(3)" style="display:none;">Clear</button>
@@ -3216,6 +3235,29 @@ tr:nth-child(even) td{background:#fafbfc}
         </div>
       </div>
     </div>
+
+    <!-- Approval & Sign-Off Audit Log -->
+    <details class="ux-collapse" id="audit-log-details" style="margin-top:16px;">
+      <summary>
+        <span>Approval &amp; Sign-Off Audit Log (<span id="audit-log-count">0</span> entries)</span>
+      </summary>
+      <div style="margin-top:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <span style="font-size:11px;color:var(--fg-muted);">Chronological record of all individual &amp; party sign-offs across Stages 1–5.</span>
+          <button type="button" class="std-mini-btn" onclick="exportApprovalLogCSV()">Export Audit Log (CSV)</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="audit-table">
+            <thead>
+              <tr><th>Time</th><th>Stage</th><th>Action</th><th>Party / Role</th><th>Reviewer</th><th>Note / Reason</th></tr>
+            </thead>
+            <tbody id="audit-log-body">
+              <tr><td colspan="6" style="color:var(--fg-muted);">No sign-off actions recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
 
     <div class="stage-signoff" id="so-bar-5">
       <div class="so-left">
@@ -3631,16 +3673,94 @@ tr:nth-child(even) td{background:#fafbfc}
     try { localStorage.setItem(_SO_KEY, JSON.stringify(window._stageDecisions || {})); } catch (e) {}
   }
 
+  const _LOG_KEY = "knauf_suprawall_applog_v1";
+  window._approvalLog = [];
+  try {
+    const savedLog = localStorage.getItem(_LOG_KEY);
+    if (savedLog) window._approvalLog = JSON.parse(savedLog) || [];
+  } catch (e) {}
+
+  function saveApprovalLog() {
+    try { localStorage.setItem(_LOG_KEY, JSON.stringify(window._approvalLog || [])); } catch (e) {}
+  }
+
+  function getStageActorMeta(step) {
+    if (step === 4) {
+      const r = typeof getActiveIntRole === "function" ? getActiveIntRole() : "";
+      const n = (window._intData && window._intData.name) || "";
+      const note = (window._intData && window._intData.note) || "";
+      return { party: r || "Internal Team", reviewer: n || "—", extraNote: note };
+    }
+    if (step === 5) {
+      const r = typeof getActiveTpRole === "function" ? getActiveTpRole() : "";
+      const f = (window._tpData && window._tpData.firm) || "";
+      const ins = (window._tpData && window._tpData.inspector) || "";
+      const ref = (window._tpData && window._tpData.ref) || "";
+      return { party: [r, f].filter(Boolean).join(" / ") || "External Party", reviewer: ins || "—", extraNote: ref };
+    }
+    const inp = document.getElementById("so-actor-" + step);
+    const val = inp ? inp.value.trim() : "";
+    return { party: "Project Team", reviewer: val || "—", extraNote: "" };
+  }
+
+  function recordApprovalEvent(step, action, reason) {
+    const meta = getStageActorMeta(step);
+    const now = new Date();
+    const ts = now.toISOString().slice(0, 10) + " " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    window._approvalLog = window._approvalLog || [];
+    window._approvalLog.push({
+      ts,
+      stage: "Step " + step,
+      action,
+      party: meta.party,
+      reviewer: meta.reviewer,
+      note: reason || meta.extraNote || ""
+    });
+    saveApprovalLog();
+    renderApprovalLog();
+  }
+
+  function renderApprovalLog() {
+    const body = document.getElementById("audit-log-body");
+    const cnt = document.getElementById("audit-log-count");
+    const items = window._approvalLog || [];
+    if (cnt) cnt.textContent = String(items.length);
+    if (!body) return;
+    if (!items.length) {
+      body.innerHTML = '<tr><td colspan="6" style="color:var(--fg-muted);">No sign-off actions recorded yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = items.slice().reverse().map((e) =>
+      `<tr><td style="font-family:'JetBrains Mono',monospace;white-space:nowrap;">${e.ts}</td><td>${e.stage}</td><td style="font-weight:700;color:${e.action === 'Approved' ? 'var(--ok)' : e.action === 'Rejected' ? '#b91c1c' : 'var(--fg-muted)'};">${e.action}</td><td>${e.party}</td><td>${e.reviewer}</td><td>${e.note || "—"}</td></tr>`
+    ).join("");
+  }
+
+  function exportApprovalLogCSV() {
+    const items = window._approvalLog || [];
+    const rows = [["Timestamp", "Stage", "Action", "Party_Role", "Reviewer", "Note_Reason"]];
+    items.forEach((e) => rows.push([e.ts, e.stage, e.action, e.party, e.reviewer, e.note || ""]));
+    const csv = rows.map((r) => r.map((v) => """ + String(v).replace(/"/g, """") + """).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Knauf_Suprawall_Approval_Audit_Log.csv";
+    a.click();
+  }
+
   function setStageDecision(step, status, reason) {
+    const meta = getStageActorMeta(step);
     window._stageDecisions[step] = {
       status,
       reason: reason || "",
+      actor: meta.reviewer !== "—" ? meta.reviewer : meta.party,
       ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     };
     const rRow = document.getElementById("so-reason-row-" + step);
     if (rRow) rRow.style.display = "none";
     saveStageDecisions();
+    recordApprovalEvent(step, status === "approved" ? "Approved" : "Rejected", reason);
     syncStageSignoffs();
+  renderApprovalLog();
   }
 
   function promptStageReject(step) {
@@ -3665,11 +3785,15 @@ tr:nth-child(even) td{background:#fafbfc}
     const rRow = document.getElementById("so-reason-row-" + step);
     if (rRow) rRow.style.display = "none";
     saveStageDecisions();
+    recordApprovalEvent(step, "Cleared", "");
     syncStageSignoffs();
   }
 
   function clearAllStageDecisions() {
     window._stageDecisions = {};
+    window._approvalLog = [];
+    saveApprovalLog();
+    renderApprovalLog();
     for (let i = 1; i <= 5; i++) {
       const inp = document.getElementById("so-reason-input-" + i);
       if (inp) inp.value = "";
@@ -3859,24 +3983,26 @@ tr:nth-child(even) td{background:#fafbfc}
   }
 
   function syncExportLock() {
-    let allGatesPass = true;
+    let allStagesMet = true;
     let hasRejected = false;
     for (let i = 1; i <= 4; i++) {
       const pg = document.getElementById("pg" + i);
-      const isPass = !!(pg && pg.classList.contains("open"));
+      const gatePass = !!(pg && pg.classList.contains("open"));
       const dec = (window._stageDecisions || {})[i];
+      const stageApp = !!(dec && dec.status === "approved");
       const isRej = !!(dec && dec.status === "rejected");
-      if (!isPass) allGatesPass = false;
+      const met = (gatePass || stageApp) && !isRej;
+      if (!met) allStagesMet = false;
       if (isRej) hasRejected = true;
 
       const eg = document.getElementById("eg-" + i);
       if (eg) {
-        eg.classList.toggle("pass", isPass && !isRej);
+        eg.classList.toggle("pass", met);
         eg.classList.toggle("block", isRej);
-        eg.textContent = "Gate " + i + (isRej ? " (Rejected)" : isPass ? " (Pass)" : " (Pending)");
+        eg.textContent = "Gate " + i + (isRej ? " (Rejected)" : gatePass ? " (Pass)" : stageApp ? " (Approved)" : " (Pending)");
       }
     }
-    const unlocked = allGatesPass && !hasRejected;
+    const unlocked = allStagesMet && !hasRejected;
     const form = document.getElementById("export-form");
     const btn = document.getElementById("export-rpt-btn");
     const banner = document.getElementById("export-lock-banner");
