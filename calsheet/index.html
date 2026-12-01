@@ -1794,6 +1794,10 @@
       if (engSys && (sysKey === "C51_305" || sysKey === "C76_305" || sysKey === "C76_406")) {
         engSys.value = sysKey;
       }
+      document.querySelectorAll(".sys-tab-btn").forEach((b) => {
+        const oc = b.getAttribute("onclick") || "";
+        b.classList.toggle("active", oc.includes(sysKey.toLowerCase()));
+      });
       if (typeof updateStep4Context === "function") updateStep4Context();
     }
 
@@ -3496,9 +3500,12 @@ tr:nth-child(even) td{background:#fafbfc}
     const pillEl = document.querySelector('.country-pill.active, [class*="pill-active"]');
     const country = pillEl ? (pillEl.dataset.code || pillEl.textContent.trim().slice(0,2)) : '—';
 
-    // System tab
-    const tabEl = document.querySelector('.sys-tab.active, .tab-btn.active, [data-active="true"]');
-    const sysTxt = tabEl ? tabEl.textContent.trim() : 'C51 @ 305';
+    // System profile & spacing
+    const studSel = document.getElementById('prof-stud');
+    const spSel = document.getElementById('prof-spacing');
+    const sysTxt = (studSel && spSel)
+      ? (studSel.value.split('_')[0] + ' @ ' + spSel.value)
+      : 'C51 @ 305';
 
     // Check results from DOM
     const ovEl = document.getElementById('chk-overall');
