@@ -436,6 +436,34 @@
     display: block;
   }
   .prop-val.tag { color: var(--tag); }
+  .prop-select {
+    width: 100%;
+    padding: 4px 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--tag);
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 6px;
+    outline: none;
+    cursor: pointer;
+    margin-top: 2px;
+  }
+  .prop-select:focus { border-color: var(--tag); }
+  .prop-num-input {
+    width: 86px;
+    padding: 2px 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--fg);
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    outline: none;
+  }
+  .prop-num-input:focus { border-color: var(--tag); }
   .prop-val.warn { color: var(--check); font-size: 11px; font-weight: 500; }
   .prop-unit {
     font-family: 'JetBrains Mono', monospace;
@@ -1486,25 +1514,48 @@
       <div class="sys-section">
         <div class="sys-section-title"><span></span>Frame — Vertical Stud</div>
         <div class="prop-grid">
-          <div class="prop-cell locked"><span class="prop-key">Profile</span><span class="prop-val tag">Double Suprawall C51</span></div>
-          <div class="prop-cell locked"><span class="prop-key">Thickness t</span><span class="prop-val">0.72<span class="prop-unit">mm</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Section modulus Wx</span><span class="prop-val">1,621<span class="prop-unit">mm³</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Moment of inertia Ix</span><span class="prop-val">41,339<span class="prop-unit">mm⁴</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Stud spacing</span><span class="prop-val">305<span class="prop-unit">mm</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Steel fy</span><span class="prop-val">300<span class="prop-unit">MPa</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Steel E</span><span class="prop-val">200,000<span class="prop-unit">MPa</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Steel density</span><span class="prop-val">7,850<span class="prop-unit">kg/m³</span></span></div>
+          <div class="prop-cell locked">
+            <span class="prop-key">Profile (Select)</span>
+            <select id="prof-stud" class="prop-select" onchange="onProfileSelectChange()">
+              <option value="C51_072" selected>Double Suprawall C51 (0.72 mm)</option>
+              <option value="C76_072">Double Suprawall C76 (0.72 mm)</option>
+              <option value="C76_095">Double Suprawall C76 (0.95 mm)</option>
+              <option value="C102_095">Double Suprawall C102 (0.95 mm)</option>
+              <option value="CUSTOM">Custom Stud Profile</option>
+            </select>
+          </div>
+          <div class="prop-cell locked"><span class="prop-key">Thickness t</span><span class="prop-val"><input id="prof-thick" class="prop-num-input" type="number" step="0.01" value="0.72" oninput="onProfileManualEdit()" /><span class="prop-unit">mm</span></span></div>
+          <div class="prop-cell locked"><span class="prop-key">Section modulus Wx</span><span class="prop-val"><input id="prof-wx" class="prop-num-input" type="number" step="1" value="1621" oninput="onProfileManualEdit()" /><span class="prop-unit">mm³</span></span></div>
+          <div class="prop-cell locked"><span class="prop-key">Moment of inertia Ix</span><span class="prop-val"><input id="prof-ix" class="prop-num-input" type="number" step="1" value="41339" oninput="onProfileManualEdit()" /><span class="prop-unit">mm⁴</span></span></div>
+          <div class="prop-cell locked">
+            <span class="prop-key">Stud spacing</span>
+            <select id="prof-spacing" class="prop-select" onchange="onProfileManualEdit()">
+              <option value="305" selected>305 mm</option>
+              <option value="406">406 mm</option>
+              <option value="600">600 mm</option>
+            </select>
+          </div>
+          <div class="prop-cell locked"><span class="prop-key">Steel fy</span><span class="prop-val"><input id="prof-fy" class="prop-num-input" type="number" step="5" value="300" oninput="onProfileManualEdit()" /><span class="prop-unit">MPa</span></span></div>
+          <div class="prop-cell locked"><span class="prop-key">Steel E</span><span class="prop-val" id="prof-E">200,000<span class="prop-unit">MPa</span></span></div>
+          <div class="prop-cell locked"><span class="prop-key">Steel density</span><span class="prop-val" id="prof-density">7,850<span class="prop-unit">kg/m³</span></span></div>
         </div>
       </div>
       <div class="sys-section">
         <div class="sys-section-title"><span></span>Frame — Track &amp; Nogging</div>
         <div class="prop-grid">
-          <div class="prop-cell locked"><span class="prop-key">Track profile</span><span class="prop-val tag">Suprawall U53</span></div>
-          <div class="prop-cell locked"><span class="prop-key">Track thickness t</span><span class="prop-val">0.72<span class="prop-unit">mm</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Nogging profile</span><span class="prop-val tag">Knauf Pro C</span></div>
-          <div class="prop-cell locked"><span class="prop-key">Nogging Wx</span><span class="prop-val">9,285<span class="prop-unit">mm³</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Nogging Ix</span><span class="prop-val">705,684<span class="prop-unit">mm⁴</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Nogging spacing</span><span class="prop-val">1,000<span class="prop-unit">mm</span></span></div>
+          <div class="prop-cell locked"><span class="prop-key">Track profile</span><span class="prop-val tag" id="prof-track">Suprawall U53</span></div>
+          <div class="prop-cell locked"><span class="prop-key">Track thickness t</span><span class="prop-val" id="prof-track-t">0.72<span class="prop-unit">mm</span></span></div>
+          <div class="prop-cell locked">
+            <span class="prop-key">Nogging profile</span>
+            <select id="prof-nogging" class="prop-select" onchange="onNoggingChange()">
+              <option value="PRO_C" selected>Knauf Pro C</option>
+              <option value="C51">Suprawall C51</option>
+              <option value="C76">Suprawall C76</option>
+            </select>
+          </div>
+          <div class="prop-cell locked"><span class="prop-key">Nogging Wx</span><span class="prop-val" id="prof-nog-wx">9,285<span class="prop-unit">mm³</span></span></div>
+          <div class="prop-cell locked"><span class="prop-key">Nogging Ix</span><span class="prop-val" id="prof-nog-ix">705,684<span class="prop-unit">mm⁴</span></span></div>
+          <div class="prop-cell locked"><span class="prop-key">Nogging spacing</span><span class="prop-val" id="prof-nog-sp">1,000<span class="prop-unit">mm</span></span></div>
         </div>
       </div>
       <div class="sys-section">
@@ -1518,7 +1569,7 @@
       <div class="sys-section">
         <div class="sys-section-title"><span></span>Fixing — Anchor Bolt Reference (active row highlighted)</div>
         <div class="bolt-wrap"><table class="bolt-table"><thead><tr><th>Bolt</th><th>Ø mm</th><th>Min depth</th><th>Tensile (kg)</th><th>Shear (kg)</th><th>Spacing</th></tr></thead><tbody>
-          <tr class="active-bolt"><td>M6 × 40</td><td>6</td><td>≥ 35 mm</td><td>120 – 180</td><td>100 – 150</td><td>@ 305 mm</td></tr>
+          <tr class="active-bolt"><td>M6 × 40</td><td>6</td><td>≥ 35 mm</td><td>120 – 180</td><td>100 – 150</td><td id="prof-bolt-sp">@ 305 mm</td></tr>
           <tr><td>M8</td><td>8</td><td>≥ 45 mm</td><td>250 – 300</td><td>200 – 250</td><td>—</td></tr>
           <tr><td>M10</td><td>10</td><td>≥ 55 mm</td><td>350 – 450</td><td>300 – 400</td><td>—</td></tr>
           <tr><td>M12</td><td>12</td><td>≥ 65 mm</td><td>500 – 700</td><td>450 – 600</td><td>—</td></tr>
@@ -1692,12 +1743,81 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script>
+    const PROFILE_LIB = {
+      C51_072:  { stud: "Double Suprawall C51",  t: 0.72, Wx: 1621, Ix: 41339,  fy: 300, track: "Suprawall U53",  tab: "c51_305", spacing: "305" },
+      C76_072:  { stud: "Double Suprawall C76",  t: 0.72, Wx: 2840, Ix: 107900, fy: 300, track: "Suprawall U78",  tab: "c76_305", spacing: "305" },
+      C76_095:  { stud: "Double Suprawall C76",  t: 0.95, Wx: 3710, Ix: 141000, fy: 300, track: "Suprawall U78",  tab: "c76_305", spacing: "305" },
+      C102_095: { stud: "Double Suprawall C102", t: 0.95, Wx: 5480, Ix: 279500, fy: 300, track: "Suprawall U104", tab: "c76_406", spacing: "406" },
+      CUSTOM:   { stud: "Custom Stud Profile",   t: 0.95, Wx: 2000, Ix: 50000,  fy: 300, track: "Custom Track",   tab: "c51_305", spacing: "305" }
+    };
+    const NOGGING_LIB = {
+      PRO_C: { wx: "9,285", ix: "705,684", sp: "1,000" },
+      C51:   { wx: "810",   ix: "20,670",  sp: "1,000" },
+      C76:   { wx: "1,420", ix: "53,950",  sp: "1,000" }
+    };
+
+    function onProfileSelectChange() {
+      const key = document.getElementById("prof-stud")?.value || "C51_072";
+      const p = PROFILE_LIB[key] || PROFILE_LIB.C51_072;
+      if (document.getElementById("prof-thick")) document.getElementById("prof-thick").value = p.t;
+      if (document.getElementById("prof-wx"))    document.getElementById("prof-wx").value    = p.Wx;
+      if (document.getElementById("prof-ix"))    document.getElementById("prof-ix").value    = p.Ix;
+      if (document.getElementById("prof-fy"))    document.getElementById("prof-fy").value    = p.fy;
+      if (document.getElementById("prof-track")) document.getElementById("prof-track").textContent = p.track;
+      onProfileManualEdit();
+    }
+
+    function onProfileManualEdit() {
+      const t  = document.getElementById("prof-thick")?.value || "0.72";
+      const wx = parseFloat(document.getElementById("prof-wx")?.value || "1621");
+      const sp = document.getElementById("prof-spacing")?.value || "305";
+      const key = document.getElementById("prof-stud")?.value || "C51_072";
+      const p = PROFILE_LIB[key] || PROFILE_LIB.C51_072;
+
+      const trackT = document.getElementById("prof-track-t");
+      if (trackT) trackT.innerHTML = t + '<span class="prop-unit">mm</span>';
+      const boltSp = document.getElementById("prof-bolt-sp");
+      if (boltSp) boltSp.textContent = "@ " + sp + " mm";
+
+      // Update LIMITS & active system label
+      const sysKey = key.startsWith("C76") ? ("C76_" + sp) : key.startsWith("C102") ? ("C102_" + sp) : ("C51_" + sp);
+      if (typeof LIMITS !== "undefined" && LIMITS.Wx) {
+        LIMITS.Wx[sysKey] = wx;
+        LIMITS.Wx.C51_305 = key === "C51_072" && sp === "305" ? wx : LIMITS.Wx.C51_305;
+        LIMITS.Wx.C76_305 = key.startsWith("C76") && sp === "305" ? wx : LIMITS.Wx.C76_305;
+        LIMITS.Wx.C76_406 = key.startsWith("C76") && sp === "406" ? wx : LIMITS.Wx.C76_406;
+      }
+      const sbSys = document.getElementById("sb-sys");
+      if (sbSys) sbSys.textContent = p.stud.replace("Double Suprawall ", "") + " @ " + sp;
+
+      const engSys = document.getElementById("eng-system");
+      if (engSys && (sysKey === "C51_305" || sysKey === "C76_305" || sysKey === "C76_406")) {
+        engSys.value = sysKey;
+      }
+      if (typeof updateStep4Context === "function") updateStep4Context();
+    }
+
+    function onNoggingChange() {
+      const k = document.getElementById("prof-nogging")?.value || "PRO_C";
+      const n = NOGGING_LIB[k] || NOGGING_LIB.PRO_C;
+      if (document.getElementById("prof-nog-wx")) document.getElementById("prof-nog-wx").innerHTML = n.wx + '<span class="prop-unit">mm³</span>';
+      if (document.getElementById("prof-nog-ix")) document.getElementById("prof-nog-ix").innerHTML = n.ix + '<span class="prop-unit">mm⁴</span>';
+      if (document.getElementById("prof-nog-sp")) document.getElementById("prof-nog-sp").innerHTML = n.sp + '<span class="prop-unit">mm</span>';
+    }
+
     function switchSys(id, btn) {
       document.querySelectorAll('.sys-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.sys-tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('sys-' + id).classList.add('active');
-      btn.classList.add('active');
-      // Sync Step 3 eng-system dropdown to match Step 2 selection
+      document.getElementById('sys-c51_305').classList.add('active');
+      if (btn) btn.classList.add('active');
+      const studSel = document.getElementById('prof-stud');
+      const spSel = document.getElementById('prof-spacing');
+      if (studSel && spSel) {
+        if (id === 'c51_305') { studSel.value = 'C51_072'; spSel.value = '305'; }
+        if (id === 'c76_305') { studSel.value = 'C76_072'; spSel.value = '305'; }
+        if (id === 'c76_406') { studSel.value = 'C76_072'; spSel.value = '406'; }
+        onProfileSelectChange();
+      }
       const engSys = document.getElementById('eng-system');
       if (engSys) engSys.value = id.toUpperCase();
       updateStep4Context();
