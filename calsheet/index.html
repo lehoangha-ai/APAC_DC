@@ -1042,6 +1042,12 @@
   .so-status.bypassed { background: #f1f5f9; color: #475569; border-color: #94a3b8; }
   .so-btn-bypass:hover, .so-btn-bypass.active { background: #64748b; color: #fff; border-color: #64748b; }
   .pos-row.is-bypassed { border-color: #94a3b8; background: #f8fafc; }
+  .step-perm-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 6px;
+    background: #fff3e0; color: #c46b00; border: 1px solid #f59e0b;
+  }
   .so-note { font-size: 11px; color: #b91c1c; font-style: italic; }
   .so-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .so-actor-input {
@@ -1317,6 +1323,9 @@
     <div class="topbar-actions">
       <select id="tb-project-select" class="tb-btn" onchange="loadAdminProject(this.value)" style="max-width:190px;font-weight:600;">
         <option value="">Select Project...</option>
+      </select>
+      <select id="tb-user-select" class="tb-btn" onchange="onActiveUserChange(this.value)" style="max-width:170px;font-weight:600;" title="Active User / Reviewer">
+        <option value="">User: All (Guest)</option>
       </select>
       <a href="admin.html" target="_blank" rel="noopener" class="tb-btn" style="text-decoration:none;display:inline-flex;align-items:center;">Admin CP ↗</a>
       <span class="tb-pill" id="tb-progress-pill">Gates 0/4 · Approved 0/5</span>
@@ -4462,8 +4471,70 @@ tr:nth-child(even) td{background:#fafbfc}
       savePosState();
       renderPosMatrices();
     }
+    window._activeAdminProject = p;
     if (typeof syncExportSummaryFields === "function") syncExportSummaryFields();
+    if (typeof applyStepPermissions === "function") applyStepPermissions();
   }
+
+  function initActiveUserDropdown() {
+    const uSel = document.getElementById("tb-user-select");
+    if (!uSel) return;
+    let cfg = { members: [] };
+    try {
+      const raw = localStorage.getItem("knauf_suprawall_admin_config_v1");
+      if (raw) cfg = JSON.parse(raw) || { members: [] };
+    } catch (e) {}
+    const members = cfg.members || [];
+    uSel.innerHTML = '<option value="">User: All (Guest)</option>' +
+      members.map(m => `<option value="${m.name}">${m.name}${m.email ? " (" + m.email + ")" : ""}</option>`).join("");
+  }
+
+  function onActiveUserChange(userName) {
+    window._activeUserName = userName || "";
+    [1, 2, 3].forEach(n => {
+      const inp = document.getElementById("so-actor-" + n);
+      if (inp && userName) inp.value = userName;
+    });
+    applyStepPermissions();
+  }
+
+  function applyStepPermissions() {
+    const p = window._activeAdminProject;
+    const u = (window._activeUserName || "").trim().toLowerCase();
+    for (let i = 1; i <= 4; i++) {
+      const assigned = p ? (p["s" + i] || "").trim() : "";
+      const allowed = !u || !assigned || assigned.toLowerCase().split(/[,;]/).map(s => s.trim()).includes(u);
+      const appBtn = document.getElementById("so-app-" + i);
+      const rejBtn = document.getElementById("so-rej-" + i);
+      if (appBtn) appBtn.disabled = !allowed;
+      if (rejBtn) rejBtn.disabled = !allowed;
+
+      const card = document.getElementById("step-" + i);
+      if (card) {
+        card.querySelectorAll("input:not([readonly]), select").forEach(el => {
+          if (el.id === "tb-user-select" || el.id === "tb-project-select") return;
+          el.disabled = !allowed;
+        });
+      }
+      const bar = document.getElementById("so-bar-" + i);
+      if (bar) {
+        let badge = document.getElementById("perm-badge-" + i);
+        if (!allowed && assigned) {
+          if (!badge) {
+            badge = document.createElement("span");
+            badge.id = "perm-badge-" + i;
+            badge.className = "step-perm-badge";
+            bar.querySelector(".so-left")?.appendChild(badge);
+          }
+          badge.textContent = "View Only · Assigned to " + assigned;
+        } else if (badge) {
+          badge.remove();
+        }
+      }
+    }
+  }
+
+  initActiveUserDropdown();
   initAdminProjectsDropdown();
 
   renderPosMatrices();
