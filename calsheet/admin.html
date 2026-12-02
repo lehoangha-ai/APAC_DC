@@ -581,6 +581,7 @@
       if (existingIdx >= 0) _admCfg.members[existingIdx] = Object.assign(_admCfg.members[existingIdx], entry);
       else _admCfg.members.push(entry);
       saveAdminCfg();
+      sbUpsertUser(entry);
       renderAdminTeam();
 
       showMsg('new-u-msg', 'success', `User "${name}" (${email}) added to Directory!`);
@@ -609,6 +610,91 @@
     const raw = localStorage.getItem(_ADM_CFG_KEY);
     if (raw) _admCfg = Object.assign({ members: [], projects: [] }, JSON.parse(raw) || {});
   } catch (e) {}
+
+
+  /* ══ SUPABASE DUAL-SYNC (calsheet_users & calsheet_projects) ══ */
+  async function syncAdminFromSupabase() {
+    if (typeof _sb === "undefined") return;
+    try {
+      const [uRes, pRes] = await Promise.all([
+        _sb.from("calsheet_users").select("*").order("created_at", { ascending: true }),
+        _sb.from("calsheet_projects").select("*").order("updated_at", { ascending: false })
+      ]);
+      if (!uRes.error && Array.isArray(uRes.data)) {
+        _admCfg.members = uRes.data.map(u => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          countries: u.countries || "TH, MY, IN, ID, AU, KR, SG, VN",
+          steps: Array.isArray(u.steps) ? u.steps : [1, 2, 3, 4],
+          created_at: u.created_at
+        }));
+      }
+      if (!pRes.error && Array.isArray(pRes.data)) {
+        _admCfg.projects = pRes.data.map(p => ({
+          id: p.id,
+          name: p.name,
+          customer: p.customer,
+          country: p.country,
+          height: p.height,
+          s1: p.s1 || "",
+          s2: p.s2 || "",
+          s3: p.s3 || "",
+          s4: p.s4 || ""
+        }));
+      }
+      if (!uRes.error || !pRes.error) {
+        try { localStorage.setItem(_ADM_CFG_KEY, JSON.stringify(_admCfg)); } catch (e) {}
+        renderAdminTeam();
+        renderAdminProjects();
+        syncUserDropdowns();
+  syncAdminFromSupabase();
+        loadSupabaseUsers();
+      }
+    } catch (e) {}
+  }
+
+  async function sbUpsertUser(m) {
+    if (typeof _sb === "undefined" || !m) return;
+    try {
+      await _sb.from("calsheet_users").upsert({
+        id: m.id,
+        name: m.name,
+        email: m.email || "",
+        countries: m.countries || "TH, MY, IN, ID, AU, KR, SG, VN",
+        steps: m.steps || [1, 2, 3, 4],
+        created_at: m.created_at || new Date().toISOString()
+      });
+    } catch (e) {}
+  }
+
+  async function sbDeleteUser(id) {
+    if (typeof _sb === "undefined" || !id) return;
+    try { await _sb.from("calsheet_users").delete().eq("id", id); } catch (e) {}
+  }
+
+  async function sbUpsertProject(p) {
+    if (typeof _sb === "undefined" || !p) return;
+    try {
+      await _sb.from("calsheet_projects").upsert({
+        id: p.id,
+        name: p.name,
+        customer: p.customer || "—",
+        country: p.country || "TH",
+        height: String(p.height || "3200"),
+        s1: p.s1 || "",
+        s2: p.s2 || "",
+        s3: p.s3 || "",
+        s4: p.s4 || "",
+        updated_at: new Date().toISOString()
+      });
+    } catch (e) {}
+  }
+
+  async function sbDeleteProject(id) {
+    if (typeof _sb === "undefined" || !id) return;
+    try { await _sb.from("calsheet_projects").delete().eq("id", id); } catch (e) {}
+  }
 
   function saveAdminCfg() {
     try { localStorage.setItem(_ADM_CFG_KEY, JSON.stringify(_admCfg)); } catch (e) {}
@@ -663,6 +749,8 @@
     else _admCfg.members.push({ name, countries, steps });
     document.getElementById("tm-name").value = "";
     saveAdminCfg();
+    const savedM = _admCfg.members.find(m => m.name.toLowerCase() === name.toLowerCase());
+    if (savedM) sbUpsertUser(savedM);
     renderAdminTeam();
   }
 
@@ -673,10 +761,13 @@
     if (checked && !m.steps.includes(step)) m.steps.push(step);
     if (!checked) m.steps = m.steps.filter(s => s !== step);
     saveAdminCfg();
+    sbUpsertUser(m);
   }
 
   function deleteMember(idx) {
+    const rem = _admCfg.members[idx];
     _admCfg.members.splice(idx, 1);
+    if (rem && rem.id) sbDeleteUser(rem.id);
     saveAdminCfg();
     renderAdminTeam();
   }
@@ -725,11 +816,14 @@
     document.getElementById("prj-name").value = "";
     document.getElementById("prj-cust").value = "";
     saveAdminCfg();
+    sbUpsertProject(proj);
     renderAdminProjects();
   }
 
   function deleteAdminProject(idx) {
+    const rem = _admCfg.projects[idx];
     _admCfg.projects.splice(idx, 1);
+    if (rem && rem.id) sbDeleteProject(rem.id);
     saveAdminCfg();
     renderAdminProjects();
   }
