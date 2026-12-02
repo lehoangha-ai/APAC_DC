@@ -1328,6 +1328,7 @@
         <option value="">User: All (Guest)</option>
       </select>
       <a href="admin.html" target="_blank" rel="noopener" class="tb-btn" style="text-decoration:none;display:inline-flex;align-items:center;">Admin CP ↗</a>
+      <span class="tb-pill" id="tb-cloud-pill" style="background:#f1f5f9;color:#475569;border-color:#cbd5e1;" title="Supabase Cloud Sync Status">Syncing...</span>
       <span class="tb-pill" id="tb-progress-pill">Gates 0/4 · Approved 0/5</span>
       <button type="button" class="tb-btn" onclick="resetWorkflow()" title="Clear project inputs">Reset</button>
       <button type="button" class="tb-btn tb-btn-primary" onclick="jumpNextPending()">Next Step →</button>
@@ -4578,5 +4579,124 @@ tr:nth-child(even) td{background:#fafbfc}
     syncExportSummaryFields();
   };
   syncExportSummaryFields();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
+<script>
+  /* ══ SUPABASE DUAL-SYNC ENGINE (calsheet/index.html) ══ */
+  (function initCalsheetSupabaseSync() {
+    const SBURL = "https://bkvnfrnqseqquewbcpqo.supabase.co";
+    const SBKEY = "sb_publishable__8xL8-Hn6UVlWYtzBunzdA_yY8bt16A";
+    const pill = document.getElementById("tb-cloud-pill");
+    function setCloudPill(ok, txt) {
+      if (!pill) return;
+      pill.textContent = txt;
+      pill.style.background = ok ? "var(--ok-bg)" : "#f1f5f9";
+      pill.style.color = ok ? "var(--ok)" : "#475569";
+      pill.style.borderColor = ok ? "var(--ok)" : "#cbd5e1";
+    }
+    if (typeof supabase === "undefined") {
+      setCloudPill(false, "Local Mode");
+      return;
+    }
+    const _sb = supabase.createClient(SBURL, SBKEY);
+    window._sbCalc = _sb;
+
+    async function syncAllFromSupabase() {
+      try {
+        const [uRes, pRes, lRes] = await Promise.all([
+          _sb.from("calsheet_users").select("*").order("created_at", { ascending: true }),
+          _sb.from("calsheet_projects").select("*").order("updated_at", { ascending: false }),
+          _sb.from("calsheet_approval_logs").select("*").order("created_at", { ascending: true }).limit(200)
+        ]);
+        if (uRes.error && pRes.error) {
+          setCloudPill(false, "Local Mode");
+          return;
+        }
+        let cfg = { members: [], projects: [] };
+        try {
+          const raw = localStorage.getItem("knauf_suprawall_admin_config_v1");
+          if (raw) cfg = JSON.parse(raw) || cfg;
+        } catch (e) {}
+        if (!uRes.error && Array.isArray(uRes.data)) {
+          cfg.members = uRes.data.map(u => ({
+            id: u.id, name: u.name, email: u.email,
+            countries: u.countries, steps: u.steps, created_at: u.created_at
+          }));
+        }
+        if (!pRes.error && Array.isArray(pRes.data)) {
+          cfg.projects = pRes.data.map(p => ({
+            id: p.id, name: p.name, customer: p.customer, country: p.country,
+            height: p.height, s1: p.s1 || "", s2: p.s2 || "", s3: p.s3 || "", s4: p.s4 || "", state: p.state || null
+          }));
+        }
+        try { localStorage.setItem("knauf_suprawall_admin_config_v1", JSON.stringify(cfg)); } catch (e) {}
+        if (typeof initActiveUserDropdown === "function") initActiveUserDropdown();
+        if (typeof initAdminProjectsDropdown === "function") initAdminProjectsDropdown();
+
+        if (!lRes.error && Array.isArray(lRes.data) && lRes.data.length) {
+          window._approvalLog = lRes.data.map(r => ({
+            ts: r.ts, stage: r.stage, action: r.action, party: r.party, reviewer: r.reviewer, note: r.note || ""
+          }));
+          if (typeof saveApprovalLog === "function") saveApprovalLog();
+          if (typeof renderApprovalLog === "function") renderApprovalLog();
+        }
+        setCloudPill(true, "Cloud Synced");
+      } catch (e) {
+        setCloudPill(false, "Local Mode");
+      }
+    }
+
+    // Hook into recordApprovalEvent and setPosDecision to push log entries to Supabase
+    const _origSaveLog = window.saveApprovalLog;
+    window.saveApprovalLog = function() {
+      if (typeof _origSaveLog === "function") _origSaveLog();
+      const items = window._approvalLog || [];
+      const last = items[items.length - 1];
+      if (last && _sb) {
+        const pid = (window._activeAdminProject && window._activeAdminProject.id) || (document.getElementById("s1-project")?.value || "default").trim();
+        _sb.from("calsheet_approval_logs").insert({
+          project_id: pid,
+          ts: last.ts,
+          stage: last.stage,
+          action: last.action,
+          party: last.party,
+          reviewer: last.reviewer,
+          note: last.note || ""
+        }).then(({ error }) => {
+          if (!error) setCloudPill(true, "Cloud Synced");
+        }).catch(() => {});
+      }
+    };
+
+    // Hook into saveStageDecisions & savePosState to sync project state snapshot
+    const _origSaveStage = window.saveStageDecisions;
+    window.saveStageDecisions = function() {
+      if (typeof _origSaveStage === "function") _origSaveStage();
+      syncActiveProjectStateToSupabase();
+    };
+    const _origSavePos = window.savePosState;
+    window.savePosState = function() {
+      if (typeof _origSavePos === "function") _origSavePos();
+      syncActiveProjectStateToSupabase();
+    };
+
+    function syncActiveProjectStateToSupabase() {
+      const p = window._activeAdminProject;
+      if (!p || !p.id || !_sb) return;
+      _sb.from("calsheet_projects").update({
+        state: {
+          stageDecisions: window._stageDecisions || {},
+          posState: window._posState || {},
+          lockedStandards: window._lockedStandards || []
+        },
+        updated_at: new Date().toISOString()
+      }).eq("id", p.id).then(({ error }) => {
+        if (!error) setCloudPill(true, "Cloud Synced");
+      }).catch(() => {});
+    }
+
+    syncAllFromSupabase();
+  })();
 </script>
 </body></html>
