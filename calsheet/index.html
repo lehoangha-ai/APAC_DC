@@ -2220,193 +2220,219 @@
     });
 
     async function exportReport() {
-      const project  = document.getElementById('rpt-project').value.trim()  || '[Project Name]';
-      const customer = document.getElementById('rpt-customer').value.trim() || '[Customer]';
-      const city     = document.getElementById('rpt-city').value.trim()     || '[City]';
-      const engineer = document.getElementById('rpt-engineer').value.trim() || 'Knauf Vietnam Technical Team';
+      const project  = document.getElementById('rpt-project')?.value.trim()  || document.getElementById('s1-project')?.value.trim()  || '[Project Name]';
+      const customer = document.getElementById('rpt-customer')?.value.trim() || document.getElementById('s1-customer')?.value.trim() || '[Customer]';
+      const city     = document.getElementById('rpt-city')?.value.trim()     || '[City]';
+      const engineer = document.getElementById('rpt-engineer')?.value.trim() || 'Knauf APAC Engineering';
+      const height   = parseFloat(document.getElementById('s1-height')?.value || '3200') || 3200;
       const today    = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
-      const fname    = 'Report_' + project.replace(/\s+/g,'_') + '_' + new Date().toISOString().slice(0,10) + '.html';
+      const fname    = 'DataShieldDC_Report_' + project.replace(/\s+/g,'_') + '_' + new Date().toISOString().slice(0,10) + '.html';
+
+      const c = (typeof COUNTRY_DB !== 'undefined' && COUNTRY_DB[_selectedCountry]) ? COUNTRY_DB[_selectedCountry] : { name: 'APAC Regional', structCode: 'AISI S100-16', altCode: 'ASTM C955', loadCombo: '1.2D + 1.0W', sigmaFormula: 'φ·fy = 270 MPa', sigmaAllow: 270, standards: [] };
+      const studKey = document.getElementById('prof-stud')?.value || 'C51_072';
+      const pLib = (typeof PROFILE_LIB !== 'undefined' && PROFILE_LIB[studKey]) ? PROFILE_LIB[studKey] : { stud: 'Double DataShieldDC C51', t: 0.72, Wx: 1621, Ix: 41339, fy: 300, track: 'DataShieldDC U53' };
+      const isSingle = window._studMode === 'single';
+      const modeLabel = isSingle ? 'Single Stud (1x)' : 'Double Stud (2x)';
+      const studName = pLib.stud.replace(/^(Single|Double)\s+/i, isSingle ? 'Single ' : 'Double ');
+      const mult = isSingle ? 0.5 : 1;
+      const wxVal = Math.round(pLib.Wx * mult);
+      const ixVal = Math.round(pLib.Ix * mult);
+      const spVal = document.getElementById('prof-spacing')?.value || '305';
+      const nogSel = document.getElementById('prof-nogging');
+      const nogName = nogSel ? nogSel.options[nogSel.selectedIndex].text : 'Knauf Pro C';
+
+      const s1Sel = document.getElementById('clad-s1');
+      const midSel = document.getElementById('clad-mid');
+      const s2Sel = document.getElementById('clad-s2');
+      const s1Text = s1Sel ? s1Sel.options[s1Sel.selectedIndex].text : 'Knauf FireShield 15.9 mm';
+      const midText = midSel ? midSel.options[midSel.selectedIndex].text : 'Cementboard 12 mm + Rockwool 50 mm';
+      const s2Text = s2Sel ? s2Sel.options[s2Sel.selectedIndex].text : 'Knauf Glass Mat GLS 12.7 mm';
+      const dl2Text = document.getElementById('load-dl2')?.textContent || '-83.5 kg/m2';
+
+      const deflDen = document.getElementById('eng-deflection')?.value || '240';
+      const deflLim = (height / parseFloat(deflDen)).toFixed(2);
+      const logoSrc = document.querySelector('.topbar-logo-img')?.src || '';
+
+      const lockedList = (window._lockedStandards && window._lockedStandards.length)
+        ? window._lockedStandards
+        : (c.standards || []).filter(s => s.mandatory);
+      const stdRowsHtml = lockedList.map(s => `<tr><td><strong>${s.code}</strong></td><td>${s.label || 'Project-locked standard'}</td></tr>`).join('')
+        + `<tr><td><strong>ASTM C955</strong></td><td>Standard Specification for Load-Bearing Cold-Formed Steel Framing Members (base metal thickness, structural grade, zinc coating)</td></tr>`
+        + `<tr><td><strong>AISI S100-16</strong></td><td>North American Specification for Cold-Formed Steel Structural Members (Non-Composite Ch. F/G/H/J, LRFD phi_b = 0.90)</td></tr>`;
+
+      const getChk = (id) => ({
+        act: document.getElementById(`chk-${id}-actual`)?.textContent || '—',
+        lim: document.getElementById(`chk-${id}-limit`)?.textContent  || '—',
+        rat: document.getElementById(`chk-${id}-ratio`)?.textContent  || '—',
+        res: document.getElementById(`chk-${id}-res`)?.textContent    || 'PENDING'
+      });
+      const ca = getChk('a'), cb = getChk('b'), cc = getChk('c'), cd1 = getChk('d1'), cd2 = getChk('d2');
+      const ovTxt = (document.getElementById('chk-overall')?.textContent || 'PENDING RSAP IMPORT').trim();
+      const isFail = ovTxt.toUpperCase().includes('FAIL');
+      const isPass = ovTxt.toUpperCase().includes('PASS') && !isFail;
+      const verdictCol = isFail ? '#b91c1c' : isPass ? '#1a7a3c' : '#003778';
+      const verdictBg  = isFail ? '#fdecec' : isPass ? '#e6f4ec' : '#eaf3fc';
+
+      const intRows = (typeof INT_ROLES !== 'undefined' ? INT_ROLES : []).map(r => {
+        const st = (window._posState || {})[r.id] || {};
+        return `<tr><td>${r.custom && st.customRole ? st.customRole : r.role}</td><td>${st.name || '—'}</td><td><strong>${(st.status || 'Pending').toUpperCase()}</strong></td><td>${st.ts || '—'}</td><td>${st.note || '—'}</td></tr>`;
+      }).join('');
+      const extRows = (typeof EXT_ROLES !== 'undefined' ? EXT_ROLES : []).map(r => {
+        const st = (window._posState || {})[r.id] || {};
+        return `<tr><td>${r.custom && st.customRole ? st.customRole : r.role}</td><td>${st.firm || '—'}</td><td>${st.name || '—'}</td><td><strong>${(st.status || 'Pending').toUpperCase()}</strong></td><td>${st.note || '—'}</td></tr>`;
+      }).join('');
+      const logRows = (window._approvalLog || []).slice(-15).map(e =>
+        `<tr><td>${e.ts}</td><td>${e.stage}</td><td><strong>${e.action}</strong></td><td>${e.party}</td><td>${e.reviewer}</td><td>${e.note || '—'}</td></tr>`
+      ).join('') || '<tr><td colspan="6">No sign-off actions recorded.</td></tr>';
 
       const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Knauf Structural Calc — ${project}</title>
+<title>Knauf DataShieldDC Calc — ${project}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',sans-serif;font-size:13px;color:#1a1e27;background:#fff;max-width:900px;margin:0 auto;padding:32px 24px}
-:root{--red:#E3001B;--ok:#1a7a3c;--ok-bg:#e6f4ec;--accent:#1b55e2;--border:#dde1ea;--bg:#f5f6f8;--muted:#5a6070}
-.cover{border-top:6px solid var(--red);padding:28px 0 20px;margin-bottom:28px}
-.logo{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;color:var(--red)}
-.logo span{color:#1a1e27}
-h1{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:700;margin:14px 0 4px}
-.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;margin-top:16px;border-top:1px solid var(--border);padding-top:14px}
-.mk{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.mv{font-size:13px;font-weight:500;margin-top:2px}
-.sec{margin-top:28px}
-.sec-title{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;border-bottom:2px solid var(--red);padding-bottom:5px;margin-bottom:12px}
-.sub{font-size:12.5px;font-weight:600;color:var(--accent);margin:14px 0 7px}
-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}
-th{background:var(--bg);font-weight:600;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:7px 10px;border:1px solid var(--border);text-align:left}
-td{padding:7px 10px;border:1px solid var(--border);vertical-align:top}
+body{font-family:'Inter',sans-serif;font-size:12.5px;color:#1a1e27;background:#fff;max-width:940px;margin:0 auto;padding:28px 24px}
+:root{--knauf:#003778;--cyan:#00A0E6;--ok:#1a7a3c;--ok-bg:#e6f4ec;--border:#dde1ea;--bg:#f5f7fa;--muted:#5a6070}
+.cover{border-top:6px solid var(--knauf);padding:20px 0 18px;margin-bottom:22px}
+.hdr-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo-img{height:34px;width:auto}
+h1{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;color:var(--knauf);margin:12px 0 4px}
+.meta-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 20px;margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+.mk{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.mv{font-size:12.5px;font-weight:600;margin-top:2px}
+.sec{margin-top:24px;page-break-inside:avoid}
+.sec-title{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;color:var(--knauf);border-bottom:2px solid var(--cyan);padding-bottom:5px;margin-bottom:10px}
+.sub{font-size:12px;font-weight:700;color:var(--knauf);margin:12px 0 6px}
+.callout{background:#eaf3fc;border-left:4px solid var(--knauf);padding:10px 14px;border-radius:4px;font-size:12px;line-height:1.55;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:8px}
+th{background:var(--bg);font-weight:600;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;padding:7px 9px;border:1px solid var(--border);text-align:left;color:var(--knauf)}
+td{padding:6px 9px;border:1px solid var(--border);vertical-align:top}
 td.num{font-family:monospace;text-align:right;white-space:nowrap}
-.vn{font-size:11px;color:var(--muted);margin-top:2px;display:block}
 tr:nth-child(even) td{background:#fafbfc}
 .props{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
 .prop{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px}
-.pk{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:2px}
-.pv{font-size:12.5px;font-weight:600;font-family:monospace}
-.layer{display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;background:var(--bg)}
-.lb{font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:1px}
-.s1{background:#e8edfb;color:#1b55e2}.mid{background:#fff3e0;color:#c46b00}.s2{background:#e3f5f1;color:#0e7f6a}
-.concl{background:var(--ok-bg);border:2px solid var(--ok);border-radius:8px;padding:18px 22px;margin-top:18px}
-.concl h3{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:var(--ok);margin-bottom:10px}
-.disclaimer{margin-top:28px;padding:12px 14px;border:1px solid var(--border);border-radius:6px;background:var(--bg);font-size:11.5px;color:var(--muted);line-height:1.6}
+.pk{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+.pv{font-size:12px;font-weight:600;font-family:monospace}
+.concl{background:${verdictBg};border:2px solid ${verdictCol};border-radius:8px;padding:16px 20px;margin-top:14px}
+.concl h3{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:${verdictCol};margin-bottom:10px}
+.disclaimer{margin-top:22px;padding:12px 14px;border:1px solid var(--border);border-radius:6px;background:var(--bg);font-size:11px;color:var(--muted);line-height:1.55}
+.print-btn{padding:8px 16px;background:var(--knauf);color:#fff;border:none;border-radius:6px;font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;cursor:pointer}
 @media print{body{padding:0}.np{display:none}.sec{page-break-inside:avoid}}
 </style></head><body>
 <div class="cover">
-  <div class="logo">KNAUF<span> APAC</span></div>
-  <h1>Drywall Structural Calculation Report</h1>
+  <div class="hdr-row">
+    ${logoSrc ? `<img class="logo-img" src="${logoSrc}" alt="Knauf">` : '<strong style="color:#003778;font-size:20px;">KNAUF APAC</strong>'}
+    <button class="print-btn np" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  <h1>DataShieldDC Structural Calculation Report (PMC &amp; Consultant Submittal)</h1>
   <div class="meta-grid">
     <div><div class="mk">Project</div><div class="mv">${project}</div></div>
     <div><div class="mk">Customer</div><div class="mv">${customer}</div></div>
-    <div><div class="mk">Location</div><div class="mv">${city}</div></div>
-    <div><div class="mk">Prepared by</div><div class="mv">Knauf APAC Engineering</div></div>
-    <div><div class="mk">Engineer</div><div class="mv">${engineer}</div></div>
+    <div><div class="mk">Market / Location</div><div class="mv">${c.name} · ${city}</div></div>
+    <div><div class="mk">Prepared by</div><div class="mv">Knauf APAC Technical Engineering</div></div>
+    <div><div class="mk">Lead Engineer</div><div class="mv">${engineer}</div></div>
     <div><div class="mk">Date</div><div class="mv">${today}</div></div>
   </div>
 </div>
 
 <div class="sec">
-  <div class="sec-title">I. Applied Standards</div>
-  <table><thead><tr><th>Code</th><th>Description</th></tr></thead><tbody>
-  <tr><td><strong>AISI S100-16</strong></td><td>North American Specification for the Design of Cold-Formed Steel Structural Members</td></tr>
-  <tr><td><strong>ASTM C955</strong></td><td>Standard Specification for Load-Bearing Cold-Formed Steel Framing Members</td></tr>
-  <tr><td><strong>ANSI/AISC 360-16</strong></td><td>Specification for Structural Steel Buildings</td></tr>
-  <tr><td><strong>EN 1993-1-3</strong></td><td>Eurocode 3: Design of Steel Structures — Cold-Formed Members</td></tr>
-  <tr><td><strong>IBC 2021</strong></td><td>International Building Code 2021</td></tr>
-  <tr><td><strong>ASCE 7-22</strong></td><td>Minimum Design Loads and Associated Criteria for Buildings and Other Structures</td></tr>
-  </tbody></table>
-</div>
-
-<div class="sec">
-  <div class="sec-title">II. System Proposal</div>
-  <p style="margin-bottom:12px;font-size:12.5px;">Based on project requirements, KNAUF proposes the following drywall partition system.</p>
-  <div class="sub">Frame</div>
-  <div class="props">
-    <div class="prop"><div class="pk">Stud</div><div class="pv" style="font-size:11px">Double DataShieldDC C51 x 0.72mm</div></div>
-    <div class="prop"><div class="pk">Spacing</div><div class="pv">305 mm</div></div>
-    <div class="prop"><div class="pk">Track</div><div class="pv" style="font-size:11px">DataShieldDC U53 x 0.72mm</div></div>
-    <div class="prop"><div class="pk">Nogging</div><div class="pv">Knauf Pro C</div></div>
-    <div class="prop"><div class="pk">Nogging spacing</div><div class="pv">1,000 mm</div></div>
-    <div class="prop"><div class="pk">Fixing</div><div class="pv" style="font-size:11px">M6x40mm Sleeve Anchor</div></div>
+  <div class="sec-title">I. Design Basis, Non-Composite CFS Assumption &amp; Locked Standards</div>
+  <div class="callout">
+    <strong>Non-Composite CFS Basis (AISI S100-16 &amp; ASTM C955):</strong> 100% of lateral aerodynamic / wind pressure is resisted solely by the cold-formed steel studs (zero composite stiffness credit from gypsum boards). Studs &amp; tracks comply with <strong>ASTM C955</strong> base steel thickness, ASTM A1003 structural grade (fy = ${pLib.fy} MPa), and zinc-whisker compliant coating where specified. Flexural (Ch. F), P-Delta combined axial + bending (Ch. H), web crippling (Ch. G), and anchor/connection checks (Ch. J) govern per <strong>${c.structCode}</strong>.
   </div>
-  <div class="sub">Cladding Layers</div>
-  <div class="layer"><span class="lb s1">SIDE 1</span><div>
-    <strong>01 Layer Knauf FireShield 15.9mm</strong>
-    <span class="vn">Density = 890 kg/m3 · E = 2,500 MPa · [sigma] = 2.2 MPa</span>
-  </div></div>
-  <div class="layer"><span class="lb mid">MIDDLE</span><div>
-    <strong>Cementboard 12mm + 50mm Rockwool 60 kg/m3 (by others)</strong>
-    <span class="vn">DL2 = -83.5 kg/m2</span>
-  </div></div>
-  <div class="layer"><span class="lb s2">SIDE 2</span><div>
-    <strong>01 Layer Knauf Glass Mat 12.7mm</strong>
-    <span class="vn">Density = 770 kg/m3 · E = 3,100 MPa · [sigma] = 2.2 MPa</span>
-  </div></div>
+  <div class="props">
+    <div class="prop"><div class="pk">Load Combination</div><div class="pv" style="font-size:11px">${c.loadCombo}</div></div>
+    <div class="prop"><div class="pk">Allowable Stress</div><div class="pv" style="font-size:11px">${c.sigmaFormula}</div></div>
+    <div class="prop"><div class="pk">Deflection Limit</div><div class="pv">L / ${deflDen} = ${deflLim} mm</div></div>
+  </div>
+  <table><thead><tr><th>Standard Code</th><th>Scope &amp; Application</th></tr></thead><tbody>${stdRowsHtml}</tbody></table>
 </div>
 
 <div class="sec">
-  <div class="sec-title">III. Structural Calculations</div>
-  <div class="sub">1. Input Data</div>
-  <table><thead><tr><th>Parameter</th><th class="num">Value</th><th class="num">Unit</th></tr></thead><tbody>
-  <tr><td>Wall height H</td><td class="num">3,200</td><td class="num">mm</td></tr>
-  <tr><td>Steel yield strength fy</td><td class="num">300</td><td class="num">MPa</td></tr>
-  <tr><td>Steel modulus E</td><td class="num">200,000</td><td class="num">MPa</td></tr>
-  <tr><td>Section modulus Wx (stud)</td><td class="num">1,621</td><td class="num">mm3</td></tr>
-  <tr><td>Moment of inertia Ix</td><td class="num">41,339</td><td class="num">mm4</td></tr>
-  </tbody></table>
-  <div class="sub">2. Loads &amp; Combinations</div>
-  <table><thead><tr><th>Load</th><th>Description</th><th class="num">Value</th><th class="num">Unit</th></tr></thead><tbody>
-  <tr><td>DL1</td><td>Self-weight of frame + boards (auto in RSAP)</td><td class="num">Auto</td><td class="num">-</td></tr>
-  <tr><td>DL2</td><td>Tiles + Rockwool + Cementboard</td><td class="num">-83.5</td><td class="num">kg/m2</td></tr>
-  <tr><td>LL</td><td>Indoor live load (IBC 2021)</td><td class="num">250</td><td class="num">Pa</td></tr>
-  <tr><td>Combo</td><td>Load combination</td><td class="num" colspan="2">1.1 x DL + 1.2 x LL</td></tr>
-  </tbody></table>
-  <div class="sub">3. RSAP Extracted Values</div>
-  <p style="font-size:11.5px;color:var(--muted);margin-bottom:8px;font-style:italic;">Values extracted from RSAP 2021 export via rsap_import_engine.py</p>
-  <table><thead><tr><th>Symbol</th><th>Description</th><th class="num">Value</th><th class="num">Unit</th></tr></thead><tbody>
-  <tr><td>M<sub>max</sub></td><td>Max bending moment</td><td class="num">-</td><td class="num">N·mm</td></tr>
-  <tr><td>y</td><td>Max deflection</td><td class="num">-</td><td class="num">mm</td></tr>
-  <tr><td>sigma<sub>max</sub></td><td>Max board stress</td><td class="num">-</td><td class="num">N/mm2</td></tr>
-  <tr><td>Q<sub>max</sub></td><td>Max bolt shear</td><td class="num">-</td><td class="num">N</td></tr>
-  <tr><td>N<sub>max</sub></td><td>Max bolt axial</td><td class="num">-</td><td class="num">N</td></tr>
-  </tbody></table>
-  <div class="sub">4. Structural Checks</div>
-  <table><thead><tr><th>Check</th><th class="num">Actual</th><th class="num">Limit</th><th class="num">Ratio</th><th style="text-align:center">Result</th></tr></thead><tbody>
-  <tr><td>a. ULS Bending sigma = M<sub>max</sub>/Wx &lt;= 0.9fy</td><td class="num">-</td><td class="num">270 MPa</td><td class="num">-</td><td style="text-align:center;color:var(--muted)">- (from RSAP)</td></tr>
-  <tr><td>b. SLS Deflection y &lt;= L/240</td><td class="num">-</td><td class="num">13.33 mm</td><td class="num">-</td><td style="text-align:center;color:var(--muted)">- (from RSAP)</td></tr>
-  <tr><td>c. Board stress sigma<sub>max</sub> &lt;= 2.2 MPa</td><td class="num">-</td><td class="num">2.200 MPa</td><td class="num">-</td><td style="text-align:center;color:var(--muted)">- (from RSAP)</td></tr>
-  <tr><td>d-1. Bolt shear Q<sub>max</sub> &lt;= 3,700 N</td><td class="num">-</td><td class="num">3,700 N</td><td class="num">-</td><td style="text-align:center;color:var(--muted)">- (from RSAP)</td></tr>
-  <tr><td>d-2. Bolt axial N<sub>max</sub> &lt;= 2,850 N</td><td class="num">-</td><td class="num">2,850 N</td><td class="num">-</td><td style="text-align:center;color:var(--muted)">- (from RSAP)</td></tr>
-  <tr><td>d-3. Pullout N<sub>max</sub> &lt;= 1,200 N</td><td class="num">-</td><td class="num">1,200 N</td><td class="num">-</td><td style="text-align:center;color:var(--muted)">- (from RSAP)</td></tr>
+  <div class="sec-title">II. Proposed DataShieldDC System</div>
+  <div class="props">
+    <div class="prop"><div class="pk">Stud Profile</div><div class="pv" style="font-size:11px">${studName} (${modeLabel})</div></div>
+    <div class="prop"><div class="pk">Base Thickness t / fy</div><div class="pv">${pLib.t} mm / ${pLib.fy} MPa</div></div>
+    <div class="prop"><div class="pk">Effective Wx / Ix</div><div class="pv">${wxVal.toLocaleString()} mm3 / ${ixVal.toLocaleString()} mm4</div></div>
+    <div class="prop"><div class="pk">Stud Spacing</div><div class="pv">${spVal} mm</div></div>
+    <div class="prop"><div class="pk">Track / Nogging</div><div class="pv" style="font-size:11px">${pLib.track} / ${nogName}</div></div>
+    <div class="prop"><div class="pk">Wall Height H</div><div class="pv">${height.toLocaleString()} mm</div></div>
+  </div>
+  <table><thead><tr><th>Layer</th><th>Specification</th><th>Notes / Dead Load</th></tr></thead><tbody>
+    <tr><td><strong>SIDE 1</strong></td><td>${s1Text}</td><td>Gypsum / Specialty Board</td></tr>
+    <tr><td><strong>MIDDLE</strong></td><td>${midText}</td><td>DL2 = ${dl2Text}</td></tr>
+    <tr><td><strong>SIDE 2</strong></td><td>${s2Text}</td><td>Gypsum / Specialty Board</td></tr>
   </tbody></table>
 </div>
 
 <div class="sec">
-  <div class="sec-title">IV. Conclusion</div>
-  <p style="margin-bottom:12px;font-size:12.5px;">The drywall system reached load-bearing capacity under the specified loading conditions.</p>
+  <div class="sec-title">III. FEA &amp; 5 Structural Verifications (RSAP 2021)</div>
+  <table><thead><tr><th>Verification Check</th><th class="num">Actual</th><th class="num">Limit</th><th class="num">Ratio</th><th style="text-align:center">Result</th></tr></thead><tbody>
+    <tr><td>a. ULS Stud Bending (AISI S100 Ch. F)</td><td class="num">${ca.act}</td><td class="num">${ca.lim}</td><td class="num">${ca.rat}</td><td style="text-align:center"><strong>${ca.res}</strong></td></tr>
+    <tr><td>b. SLS Deflection (L / ${deflDen})</td><td class="num">${cb.act}</td><td class="num">${cb.lim}</td><td class="num">${cb.rat}</td><td style="text-align:center"><strong>${cb.res}</strong></td></tr>
+    <tr><td>c. Cladding Board Stress</td><td class="num">${cc.act}</td><td class="num">${cc.lim}</td><td class="num">${cc.rat}</td><td style="text-align:center"><strong>${cc.res}</strong></td></tr>
+    <tr><td>d-1. Anchor Bolt Shear (AISI S100 Ch. J)</td><td class="num">${cd1.act}</td><td class="num">${cd1.lim}</td><td class="num">${cd1.rat}</td><td style="text-align:center"><strong>${cd1.res}</strong></td></tr>
+    <tr><td>d-2. Anchor Bolt Axial / Pullout</td><td class="num">${cd2.act}</td><td class="num">${cd2.lim}</td><td class="num">${cd2.rat}</td><td style="text-align:center"><strong>${cd2.res}</strong></td></tr>
+  </tbody></table>
   <div class="concl">
-    <h3>STRUCTURAL SYSTEM ADEQUATE</h3>
+    <h3>OVERALL VERDICT: ${ovTxt}</h3>
     <div class="props">
-      <div class="prop"><div class="pk">System</div><div class="pv" style="font-size:11px">C51@305 + GLS 12.7</div></div>
-      <div class="prop"><div class="pk">Wall Height</div><div class="pv">3,200 mm</div></div>
-      <div class="prop"><div class="pk">Defl. Limit</div><div class="pv">L/240 = 13.3 mm</div></div>
-      <div class="prop"><div class="pk">Overall</div><div class="pv" style="color:var(--ok)">PASS</div></div>
-      <div class="prop"><div class="pk">Engineer</div><div class="pv" style="font-size:11px">${engineer}</div></div>
-      <div class="prop"><div class="pk">Date</div><div class="pv">${today}</div></div>
+      <div class="prop"><div class="pk">System</div><div class="pv" style="font-size:11px">${studName} @ ${spVal} mm</div></div>
+      <div class="prop"><div class="pk">Wall Height</div><div class="pv">${height.toLocaleString()} mm</div></div>
+      <div class="prop"><div class="pk">Design Code</div><div class="pv" style="font-size:11px">${c.structCode}</div></div>
     </div>
   </div>
 </div>
 
-<div class="disclaimer">
-  <strong>Note:</strong> This calculation is provided by Knauf APAC as a technical advisory document only. It must be reviewed and approved by the Developer, Project Management team, or a licensed Structural Engineer before application to any project.
+<div class="sec">
+  <div class="sec-title">IV. Internal &amp; External Review Sign-Off (PMC / Consultant)</div>
+  <div class="sub">1. Internal Technical Review (Knauf Engineering)</div>
+  <table><thead><tr><th>Role</th><th>Reviewer</th><th>Status</th><th>Time</th><th>Note</th></tr></thead><tbody>${intRows}</tbody></table>
+  <div class="sub">2. External Third-Party Design Review (PMC / Consultancy / Owner's Engineer)</div>
+  <table><thead><tr><th>Party Role</th><th>Firm / Organization</th><th>Inspector / PE No.</th><th>Status</th><th>Submittal Ref / Note</th></tr></thead><tbody>${extRows}</tbody></table>
+  <div class="sub">3. Approval &amp; Sign-Off Audit Trail</div>
+  <table><thead><tr><th>Timestamp</th><th>Stage</th><th>Action</th><th>Party / Role</th><th>Reviewer</th><th>Note / Reason</th></tr></thead><tbody>${logRows}</tbody></table>
 </div>
 
-<div class="np" style="margin-top:20px;padding:10px 14px;background:var(--bg);border-radius:6px;font-size:11.5px;color:var(--muted)">
-  <strong>To export PDF:</strong> File -> Print -> Save as PDF — set margins to Narrow, enable Background Graphics.
+<div class="disclaimer">
+  <strong>Advisory Note:</strong> This calculation is provided by Knauf APAC as a technical engineering submittal. Final application to construction must be reviewed and approved by the Project Management Consultant (PMC), Design Consultancy, or licensed Structural Engineer of Record.
 </div>
 </body></html>`;
 
       const st = document.getElementById('rpt-status');
-      st.style.display = 'block';
-      st.style.background = 'var(--bg)';
-      st.style.border = '1px solid var(--border)';
-      st.style.color = 'var(--fg-muted)';
-      st.textContent = 'Preparing report…';
+      if (st) {
+        st.style.display = 'block';
+        st.style.background = 'var(--bg)';
+        st.style.border = '1px solid var(--border)';
+        st.style.color = 'var(--fg-muted)';
+        st.textContent = 'Preparing report...';
+      }
 
       try {
-        const downloads = await claude.use('downloads');
-        if (!downloads) throw new Error('downloads_unavailable');
-        await downloads.save({ filename: fname, data: html });
-        st.style.background = 'var(--ok-bg)';
-        st.style.border = '1px solid var(--ok)';
-        st.style.color = 'var(--ok)';
-        st.textContent = '✓ Report saved: ' + fname + '  —  Open in Chrome/Edge → Print → Save as PDF';
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (st) {
+          st.style.background = 'var(--ok-bg)';
+          st.style.border = '1px solid var(--ok)';
+          st.style.color = 'var(--ok)';
+          st.textContent = 'Report downloaded: ' + fname + ' — Open in browser and click Print / Save as PDF.';
+        }
       } catch(e) {
-        if (e && e.code === 'user_cancelled') {
-          st.style.background = 'var(--bg)';
-          st.style.border = '1px solid var(--border)';
-          st.style.color = 'var(--fg-muted)';
-          st.textContent = 'Download cancelled.';
-        } else {
+        if (st) {
           st.style.background = '#fff3e0';
           st.style.border = '1px solid var(--check)';
           st.style.color = 'var(--check)';
-          st.textContent = '⚠ Could not download: ' + (e && e.message || e);
+          st.textContent = 'Could not download: ' + (e && e.message || e);
         }
       }
     }
-
     /* ══════════════════════════════════════════════════════════
        STEP 1 — COUNTRY / MARKET STANDARDS DATABASE
        7 Priority-1 APAC DC markets + VN (Phase 2 reference)
