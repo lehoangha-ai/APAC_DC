@@ -1677,7 +1677,7 @@
           <div class="prop-cell locked"><span class="prop-key">Dead load DL₂</span><span class="prop-val" id="load-dl2">−83.5<span class="prop-unit">kg/m²</span></span></div>
           <div class="prop-cell locked"><span class="prop-key">Live load (indoor)</span><span class="prop-val">250<span class="prop-unit">Pa</span></span></div>
           <div class="prop-cell locked"><span class="prop-key">Load combination</span><span class="prop-val">1.1·DL + 1.2·LL</span></div>
-          <div class="prop-cell locked"><span class="prop-key">FEA solver</span><span class="prop-val tag">RSAP 2021</span></div>
+          <div class="prop-cell locked"><span class="prop-key">FEA solver</span><span class="prop-val tag">RSAP 2026</span></div>
         </div>
       </div>
     </div>
@@ -1732,7 +1732,7 @@
           <div class="prop-cell locked"><span class="prop-key">Dead load DL₂</span><span class="prop-val">−83.5<span class="prop-unit">kg/m²</span></span></div>
           <div class="prop-cell locked"><span class="prop-key">Live load (indoor)</span><span class="prop-val">250<span class="prop-unit">Pa</span></span></div>
           <div class="prop-cell locked"><span class="prop-key">Load combination</span><span class="prop-val">1.1·DL + 1.2·LL</span></div>
-          <div class="prop-cell locked"><span class="prop-key">FEA solver</span><span class="prop-val tag">RSAP 2021</span></div>
+          <div class="prop-cell locked"><span class="prop-key">FEA solver</span><span class="prop-val tag">RSAP 2026</span></div>
         </div>
       </div>
       <div style="margin-top:12px; padding:9px 12px; background:var(--check-bg); border:1px solid var(--check); border-radius:7px; font-size:11.5px; color:var(--check); display:flex; gap:8px; align-items:flex-start;">
@@ -1791,7 +1791,7 @@
           <div class="prop-cell locked"><span class="prop-key">Dead load DL₂</span><span class="prop-val">−83.5<span class="prop-unit">kg/m²</span></span></div>
           <div class="prop-cell locked"><span class="prop-key">Live load (indoor)</span><span class="prop-val">250<span class="prop-unit">Pa</span></span></div>
           <div class="prop-cell locked"><span class="prop-key">Load combination</span><span class="prop-val">1.1·DL + 1.2·LL</span></div>
-          <div class="prop-cell locked"><span class="prop-key">FEA solver</span><span class="prop-val tag">RSAP 2021</span></div>
+          <div class="prop-cell locked"><span class="prop-key">FEA solver</span><span class="prop-val tag">RSAP 2026</span></div>
         </div>
       </div>
       <div style="margin-top:12px; padding:9px 12px; background:var(--check-bg); border:1px solid var(--check); border-radius:7px; font-size:11.5px; color:var(--check); display:flex; gap:8px; align-items:flex-start;">
@@ -2378,7 +2378,7 @@ tr:nth-child(even) td{background:#fafbfc}
 </div>
 
 <div class="sec">
-  <div class="sec-title">III. FEA &amp; 5 Structural Verifications (RSAP 2021)</div>
+  <div class="sec-title">III. FEA &amp; 5 Structural Verifications (RSAP 2026)</div>
   <table><thead><tr><th>Verification Check</th><th class="num">Actual</th><th class="num">Limit</th><th class="num">Ratio</th><th style="text-align:center">Result</th></tr></thead><tbody>
     <tr><td>a. ULS Stud Bending (AISI S100 Ch. F)</td><td class="num">${ca.act}</td><td class="num">${ca.lim}</td><td class="num">${ca.rat}</td><td style="text-align:center"><strong>${ca.res}</strong></td></tr>
     <tr><td>b. SLS Deflection (L / ${deflDen})</td><td class="num">${cb.act}</td><td class="num">${cb.lim}</td><td class="num">${cb.rat}</td><td style="text-align:center"><strong>${cb.res}</strong></td></tr>
@@ -3101,7 +3101,7 @@ tr:nth-child(even) td{background:#fafbfc}
         ['SYSTEM','Cladding Side 2','Knauf Glass Mat GLS 12.7 mm','','sigma_allow = 2.2 MPa | Knauf datasheet'],
         ['SYSTEM','Track Profile',sysLabel.includes('C51') ? 'DataShieldDC U53' : 'DataShieldDC U78','','Knauf datasheet'],
         ['SYSTEM','Nogging Profile','Knauf Pro C','','Wx=9285 mm3 | Ix=705684 mm4 | spacing 1000 mm'],
-        ['SYSTEM','FEA Solver','RSAP 2021','','Step 3'],
+        ['SYSTEM','FEA Solver','RSAP 2026','','Step 3'],
         [''],
         ['ALLOWABLE LIMITS','Bending Capacity M_allow',M_allow,'',c.sigmaFormula + ' × Wx'],
         ['ALLOWABLE LIMITS','Deflection delta_allow (L/'+deflDen+')',d_allow,'','H / '+deflDen+' = '+height+' / '+deflDen],
@@ -3177,9 +3177,9 @@ tr:nth-child(even) td{background:#fafbfc}
     <div class="stage-header">
       <div class="stage-icon">🖥️</div>
       <div class="stage-meta">
-        <div class="stage-label">Step 3 · RSAP 2021 (FEA Solver)</div>
+        <div class="stage-label">Step 3 · RSAP 2026 (FEA Solver)</div>
         <h2 class="stage-title">Export Format &amp; Import Engine</h2>
-        <p class="stage-desc">Export 4 sheets from RSAP 2021 → run <code style="font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--rsap-bg);color:var(--rsap);padding:1px 5px;border-radius:3px;">rsap_import_engine.py</code> to extract the 5 values and run all checks automatically</p>
+        <p class="stage-desc">Export 4 sheets from RSAP 2026 → run <code style="font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--rsap-bg);color:var(--rsap);padding:1px 5px;border-radius:3px;">rsap_import_engine.py</code> to extract the 5 values and run all checks automatically</p>
       </div>
     </div>
 
@@ -3245,7 +3245,7 @@ tr:nth-child(even) td{background:#fafbfc}
           <div id="eng-drop-label">
             <svg width="28" height="28" viewBox="0 0 28 28" fill="none" style="margin:0 auto 8px;display:block;color:var(--rsap)"><rect x="4" y="6" width="20" height="17" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M9 6V4.5A1.5 1.5 0 0110.5 3h7A1.5 1.5 0 0119 4.5V6" stroke="currentColor" stroke-width="1.5"/><path d="M14 11v6M11 14l3-3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <div style="font-size:13px;font-weight:500;color:var(--fg);margin-bottom:3px;">Drop RSAP export here or click to browse</div>
-            <div style="font-size:11px;color:var(--fg-muted);">Accepts .xlsx exported from RSAP 2021 (4 sheets: Member_Forces · Displacements · Plate_Stresses · Reactions)</div>
+            <div style="font-size:11px;color:var(--fg-muted);">Accepts .xlsx exported from RSAP 2026 (4 sheets: Member_Forces · Displacements · Plate_Stresses · Reactions)</div>
           </div>
           <div id="eng-file-name" style="display:none;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--rsap);font-weight:600;"></div>
         </div>
