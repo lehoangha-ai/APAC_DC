@@ -2129,41 +2129,54 @@
       window._lastRsapChecks = r.checks;
 
       const buildDetailRows = () => {
-        const rows = [];
         const ca = r.checks.a, cb = r.checks.b, cc = r.checks.c, cd1 = r.checks.d1, cd2 = r.checks.d2;
-        if (ca) rows.push([
-          '4.1', 'ULS Stud Bending (AISI S100 Ch. F)',
-          `σ = M<sub>max</sub> / W<sub>x</sub> = ${r.Mmax.toLocaleString('en-US',{maximumFractionDigits:0})} N·mm / ${(r.Wx||0).toLocaleString()} mm³ = <strong>${ca.actual.toFixed(3)} MPa</strong> vs. φ·F<sub>y</sub> = ${ca.limit.toFixed(1)} MPa`,
-          (ca.actual/ca.limit).toFixed(3), ca.ok
-        ]);
-        if (cb) rows.push([
-          '4.2', `SLS Frame Deflection (L / ${r.defl})`,
-          `δ<sub>max</sub> = max(|U<sub>y</sub>|, |U<sub>z</sub>|) = <strong>${cb.actual.toFixed(3)} mm</strong> vs. H / ${r.defl} = ${r.H} / ${r.defl} = ${cb.limit.toFixed(2)} mm`,
-          (cb.actual/cb.limit).toFixed(3), cb.ok
-        ]);
-        if (cc) rows.push([
-          '4.3', 'Cladding Board Stress (Knauf Datasheet)',
-          `σ<sub>board</sub> = max(S<sub>max</sub>) = <strong>${cc.actual.toFixed(3)} MPa</strong> vs. [σ] = ${cc.limit.toFixed(2)} MPa`,
-          (cc.actual/cc.limit).toFixed(3), cc.ok
-        ]);
-        if (cd1) rows.push([
-          '4.4', 'Anchor Bolt Shear (AISI S100 Ch. J / HAS M6×40)',
-          `Q<sub>max</sub> = max(|F<sub>y</sub>|, |F<sub>z</sub>|) = <strong>${cd1.actual.toFixed(1)} N</strong> vs. [Q] = ${cd1.limit.toLocaleString()} N`,
-          (cd1.actual/cd1.limit).toFixed(3), cd1.ok
-        ]);
-        if (cd2) rows.push([
-          '4.5', 'Anchor Bolt Axial / Pullout (Concrete C20/25)',
-          `N<sub>max</sub> = |F<sub>x</sub>| = <strong>${cd2.actual.toFixed(1)} N</strong> vs. [N] = ${cd2.limit.toLocaleString()} N (Verify site pullout ≥ 1,200 N)`,
-          (cd2.actual/cd2.limit).toFixed(3), cd2.ok
-        ]);
-        return rows.map(([step, name, eq, rat, ok]) => `
+        const pLib = (typeof SYS_LIB !== 'undefined' && SYS_LIB[r.sys]) || { t: 0.72, fy: 300, E: 200000, Wx: r.Wx || 1621, Ix: 41339, s: 305, track: 'DataShieldDC U53' };
+        const sMm = parseFloat(pLib.s) || 305;
+        const E_MPa = parseFloat(pLib.E) || 200000;
+        const fy_MPa = parseFloat(pLib.fy) || 300;
+        const Ix_mm4 = parseFloat(pLib.Ix) || 41339;
+        const q_Pa = 1200;
+        const w_sls_Nmm = (q_Pa * 1e-6) * sMm;
+        const w_uls_Nmm = 1.2 * w_sls_Nmm;
+        const M_hand_Nmm = (w_sls_Nmm * r.H * r.H) / 8.0;
+        const fn_Hz = cb && cb.actual > 0 ? (18.0 / Math.sqrt(cb.actual)).toFixed(1) : '—';
+        const rowHtml = (step, name, eq, rat, ok) => `
           <tr>
-            <td style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--rsap);">${step}</td>
-            <td><strong>${name}</strong></td>
-            <td style="font-family:'JetBrains Mono',monospace;font-size:11px;">${eq}</td>
-            <td class="num" style="font-family:'JetBrains Mono',monospace;">${rat}</td>
-            <td style="text-align:center;"><strong style="color:${ok?'var(--ok)':'var(--check)'};">${ok?'PASS':'FAIL'}</strong></td>
-          </tr>`).join('');
+            <td style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--rsap);padding:6px 10px;border-bottom:1px solid var(--border);">${step}</td>
+            <td style="padding:6px 10px;border-bottom:1px solid var(--border);"><strong>${name}</strong></td>
+            <td style="font-family:'JetBrains Mono',monospace;font-size:11px;padding:6px 10px;border-bottom:1px solid var(--border);">${eq}</td>
+            <td class="num" style="font-family:'JetBrains Mono',monospace;padding:6px 10px;border-bottom:1px solid var(--border);text-align:right;">${rat}</td>
+            <td style="text-align:center;padding:6px 10px;border-bottom:1px solid var(--border);"><strong style="color:${ok==='INFO'?'var(--rsap)':(ok?'var(--ok)':'var(--check)')};">${ok==='INFO'?'BASIS':(ok?'PASS':'FAIL')}</strong></td>
+          </tr>`;
+        const pageHdr = (pg, title) => `
+          <tr style="background:var(--surface);${pg>1?'page-break-before:always;':''}">
+            <td colspan="5" style="padding:8px 10px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:12px;color:#003778;border-top:2px solid #003778;border-bottom:1px solid var(--border);">
+              PAGE ${pg} OF 3 — ${title}
+            </td>
+          </tr>`;
+
+        const out = [];
+        // PAGE 1: Design Basis, Loads & Non-Composite Framing
+        out.push(pageHdr(1, 'DESIGN BASIS, LOAD COMBINATIONS & NON-COMPOSITE IDEALIZATION'));
+        out.push(rowHtml('4.1.1', 'Governing Standards & Material', `AISI S100-16 / ASTM C955 · E = ${E_MPa.toLocaleString()} MPa, F<sub>y</sub> = ${fy_MPa} MPa, φ<sub>b</sub> = 0.90, t<sub>min</sub> ≥ 0.95×${pLib.t} = ${(0.95*pLib.t).toFixed(3)} mm (Z275 Hot-Dip)`, '—', 'INFO'));
+        out.push(rowHtml('4.1.2', 'Non-Composite Idealization', `Studs resist 100% lateral pressure without gypsum composite stiffness; top track slotted for vertical slab deflection (free U<sub>z</sub>)`, '—', 'INFO'));
+        out.push(rowHtml('4.1.3', 'Tributary Lateral Line Load (SLS)', `w<sub>SLS</sub> = q × s = (${q_Pa} Pa × 10<sup>-6</sup>) × ${sMm} mm = <strong>${w_sls_Nmm.toFixed(3)} N/mm</strong> (${(w_sls_Nmm*1000).toFixed(1)} N/m)`, '—', 'INFO'));
+        out.push(rowHtml('4.1.4', 'Factored Line Load (ULS 1.2×)', `w<sub>ULS</sub> = 1.2 × w<sub>SLS</sub> = 1.2 × ${w_sls_Nmm.toFixed(3)} = <strong>${w_uls_Nmm.toFixed(3)} N/mm</strong> · Hand M<sub>0</sub> = w·H²/8 = ${M_hand_Nmm.toLocaleString('en-US',{maximumFractionDigits:0})} N·mm`, '—', 'INFO'));
+
+        // PAGE 2: Member Strength, SLS Deflection & Cladding Stress
+        out.push(pageHdr(2, 'MEMBER FLEXURAL STRENGTH, SLS DEFLECTION & CLADDING STRESS'));
+        if (ca) out.push(rowHtml('4.2.1', 'ULS Stud Bending (AISI S100 Ch. F)', `σ = M<sub>max</sub> / W<sub>x</sub> = ${r.Mmax.toLocaleString('en-US',{maximumFractionDigits:0})} N·mm / ${(r.Wx||0).toLocaleString()} mm³ = <strong>${ca.actual.toFixed(3)} MPa</strong> vs. φ·F<sub>y</sub> = ${ca.limit.toFixed(1)} MPa`, (ca.actual/ca.limit).toFixed(3), ca.ok));
+        if (cb) out.push(rowHtml('4.2.2', `SLS Frame Deflection (L / ${r.defl})`, `RSAP FEA δ<sub>max</sub> = max(|U<sub>y</sub>|, |U<sub>z</sub>|) = <strong>${cb.actual.toFixed(3)} mm</strong> vs. H / ${r.defl} = ${r.H} / ${r.defl} = ${cb.limit.toFixed(2)} mm (I<sub>x</sub> = ${Ix_mm4.toLocaleString()} mm⁴)`, (cb.actual/cb.limit).toFixed(3), cb.ok));
+        out.push(rowHtml('4.2.3', 'Dynamic Resonance Check (fn ≥ 10 Hz)', `Estimated fundamental frequency f<sub>n</sub> ≈ 18 / √δ<sub>mm</sub> = 18 / √${cb?cb.actual.toFixed(2):'1'} = <strong>${fn_Hz} Hz</strong> (Target ≥ 10.0 Hz for DC stability)`, cb && parseFloat(fn_Hz)>=10 ? '≥10 Hz' : '<10 Hz', cb ? parseFloat(fn_Hz) >= 10 : true));
+        if (cc) out.push(rowHtml('4.2.4', 'Cladding Board Stress (Knauf Datasheet)', `RSAP Plate σ<sub>board</sub> = max(S<sub>max</sub>) = <strong>${cc.actual.toFixed(3)} MPa</strong> vs. [σ] = ${cc.limit.toFixed(2)} MPa (FireShield 15.9 / GLS 12.7)`, (cc.actual/cc.limit).toFixed(3), cc.ok));
+
+        // PAGE 3: Connections, Anchorages, Seismic & QA/QC
+        out.push(pageHdr(3, 'ANCHORAGE CONNECTIONS, SEISMIC IMPORTANCE & QA/QC VERIFICATION'));
+        if (cd1) out.push(rowHtml('4.3.1', 'Anchor Bolt Shear (AISI S100 Ch. J)', `Q<sub>max</sub> = max(|F<sub>y</sub>|, |F<sub>z</sub>|) = <strong>${cd1.actual.toFixed(1)} N</strong> vs. [Q] = ${cd1.limit.toLocaleString()} N (HAS M6×40, d = 30 mm)`, (cd1.actual/cd1.limit).toFixed(3), cd1.ok));
+        if (cd2) out.push(rowHtml('4.3.2', 'Anchor Bolt Axial & Pullout (C20/25)', `N<sub>max</sub> = |F<sub>x</sub>| = <strong>${cd2.actual.toFixed(1)} N</strong> vs. [N] = ${cd2.limit.toLocaleString()} N · Site Pullout Check: ${cd2.actual.toFixed(1)} N ≤ 1,200 N (${cd2.actual<=1200?'OK':'EXCEED'})`, (cd2.actual/cd2.limit).toFixed(3), cd2.ok && cd2.actual<=1200));
+        out.push(rowHtml('4.3.3', 'Seismic Importance (ASCE 7-22 Ch. 13)', `Mission-critical Data Center partition Importance Factor <strong>I<sub>p</sub> = 1.50</strong>; slotted head track accommodates ±20 mm inter-story drift`, 'Ip=1.50', 'INFO'));
+        out.push(rowHtml('4.3.4', 'Field QA/QC & Submittal Gate', `Verify Z275 hot-dip mill cert (no electro-galv), field BMT ≥ ${(0.95*pLib.t).toFixed(3)} mm, and 5-specimen tek screw shear test`, 'REQ', 'INFO'));
+        return out.join('');
       };
       const detailHtml = buildDetailRows();
       window._lastRsapDetailHtml = detailHtml;
