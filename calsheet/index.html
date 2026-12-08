@@ -2497,7 +2497,40 @@ print("RSAP 2026 model built & calculated:", "${secTag}", "+ Track", "${track.me
       const hard = failed.length > 0 || fnFail || prod.length > 0 || rejected > 0;
       return {state: hard ? 'fail' : 'incomplete', ok:false, text: (hard ? '✗ CHECKS FAILED — ' : '✗ INCOMPLETE — ') + open.join(' · ')};
     }
+    /* P0: Step 5 conclusion follows the overall verdict; it is never a static claim */
+    function paintStep5(V) {
+      const el = (id) => document.getElementById(id);
+      const sec = document.getElementById('step-5');
+      if (!sec || !el('s5-title')) return;
+      const ok = V.ok;
+      const col = ok ? 'var(--ok)' : (V.state === 'fail' ? 'var(--check)' : 'var(--accent)');
+      const titles = {pass: 'System Structurally Adequate', fail: 'Not adequate — checks failed', incomplete: 'Incomplete — not yet adequate', stale: 'Re-import RSAP — basis changed', pending: 'Awaiting RSAP import'};
+      sec.style.borderTopColor = col;
+      el('s5-title').textContent = titles[V.state] || 'Not adequate';
+      el('s5-title').style.color = col;
+      el('s5-icon').textContent = ok ? '✅' : (V.state === 'fail' ? '⛔' : '⏳');
+      el('s5-desc').textContent = ok
+        ? 'Wall system confirmed: every factor passes (Step 1, C955 product, 5 structural checks, fn, Step 4 sign-offs).'
+        : V.text;
+      const ch = window._lastRsapChecks || {};
+      const stale = V.state === 'stale';
+      const tile = (key, res, label) => {
+        const c = el('s5-chk-' + key), s = el('s5-sub-' + key);
+        if (!c || !s) return;
+        if (stale || !res) { c.textContent = '–'; c.style.color = 'var(--fg-muted)'; s.textContent = stale ? 'STALE — re-import' : label + ': not run'; return; }
+        c.textContent = res.ok ? '✓' : '✗';
+        c.style.color = res.ok ? 'var(--ok)' : 'var(--check)';
+        s.textContent = label + ': ' + (res.ok ? 'PASS' : 'FAIL');
+      };
+      tile('a', ch.a, 'ULS bending');
+      tile('b', ch.b, 'SLS deflection');
+      tile('c', ch.c, 'Gypsum stress');
+      const dOk = ch.d1 && ch.d2 ? {ok: ch.d1.ok && ch.d2.ok} : (ch.d1 || ch.d2 ? {ok: false} : null);
+      tile('d', dOk, 'Shear + axial');
+    }
+
     function paintOverall(V) {
+      paintStep5(V);
       const ov = document.getElementById('chk-overall');
       if (!ov) return;
       // write only on change: this element is watched by a MutationObserver that calls updateAll
@@ -2510,6 +2543,36 @@ print("RSAP 2026 model built & calculated:", "${secTag}", "+ Track", "${track.me
       if (ov.style.background !== bg) ov.style.background = bg;
       if (ov.style.color !== fg) ov.style.color = fg;
       if (ov.style.border !== bd) ov.style.border = bd;
+    }
+
+    /* P0 unit detection: read the unit in the column header, e.g. "My (kN·m)" */
+    function unitFactor(col, kind) {
+      if (!col) return null;
+      const m = String(col).match(/\(([^)]*)\)/);
+      if (!m) return null;
+      const u = m[1].toLowerCase().replace(/[^a-z]/g, '');
+      const T = {
+        moment: {nmm: 1, nm: 1e3, knm: 1e6},
+        disp:   {mm: 1, m: 1e3},
+        stress: {mpa: 1, nmm: 1, pa: 1e-6, kpa: 1e-3},
+        force:  {n: 1, kn: 1e3}
+      }[kind];
+      return Object.prototype.hasOwnProperty.call(T, u) ? T[u] : null;
+    }
+    function unitMsg(kind, col, f) {
+      if (!col || f != null) return null;
+      return kind + ' unit not recognised in "' + col + '" — export with the unit in the header (N·mm or kN·m; mm or m; MPa; N or kN)';
+    }
+    /* P0 allowable stress: country table value (expressed as factor × 300 MPa), capped by the Step 2 profile Fy */
+    function effectiveSigmaAllow(c) {
+      const base = (c && c.sigmaAllow) || 270;
+      const st = (typeof s2ActiveStud === 'function') ? s2ActiveStud() : null;
+      const fy = st && st.Fy_MPa ? st.Fy_MPa : null;
+      if (fy === null) return {value: base, src: 'country table (Step 2 Fy not available)'};
+      const factor = base / 300;
+      const prof = factor * fy;
+      if (prof < base) return {value: prof, src: factor.toFixed(2) + ' × Fy ' + fy + ' MPa (Step 2 profile)'};
+      return {value: base, src: 'country table ' + base + ' MPa'};
     }
 
     function processRSAP(wb) {
@@ -2551,18 +2614,30 @@ print("RSAP 2026 model built & calculated:", "${secTag}", "+ Track", "${track.me
       if (!uyCol && !uzCol) warns.push('Uy/Uz column not found in Displacements');
       if (!fyCol && !fzCol) warns.push('Fy/Fz column not found in Reactions');
 
-      const Mmax  = maxAbs(mfRows,  myCol)  || 0;
-      const ydisp = Math.max(maxAbs(dispRows, uyCol)||0, maxAbs(dispRows, uzCol)||0);
-      const sigma = maxAbs(psRows,  smCol)  || 0;
-      const Qmax  = Math.max(maxAbs(rxRows, fyCol)||0, maxAbs(rxRows, fzCol)||0);
-      const Nmax  = maxAbs(rxRows,  fxCol)  || 0;
+      // P0 unit detection: every value is scaled to N, mm, MPa from its column header unit; unknown unit = check blocked
+      const fMy = unitFactor(myCol, 'moment'), fDisp = unitFactor(uyCol || uzCol, 'disp');
+      const fStr = unitFactor(smCol, 'stress'), fQ = unitFactor(fyCol || fzCol, 'force'), fN = unitFactor(fxCol, 'force');
+      const unitErr = {
+        a:  unitMsg('Moment', myCol, fMy),
+        b:  unitMsg('Displacement', uyCol || uzCol, fDisp),
+        c:  unitMsg('Stress', smCol, fStr),
+        d1: unitMsg('Force', fyCol || fzCol, fQ),
+        d2: unitMsg('Force', fxCol, fN)
+      };
+      const Mmax  = (maxAbs(mfRows,  myCol)  || 0) * (fMy ?? 1);
+      const ydisp = Math.max(maxAbs(dispRows, uyCol)||0, maxAbs(dispRows, uzCol)||0) * (fDisp ?? 1);
+      const sigma = (maxAbs(psRows,  smCol)  || 0) * (fStr ?? 1);
+      const Qmax  = Math.max(maxAbs(rxRows, fyCol)||0, maxAbs(rxRows, fzCol)||0) * (fQ ?? 1);
+      const Nmax  = (maxAbs(rxRows,  fxCol)  || 0) * (fN ?? 1);
 
       const Wx = LIMITS.Wx[sys];
       const sigma_actual = Wx ? Mmax / Wx : null;
       const defl_limit   = H / defl;
 
       const countryC = COUNTRY_DB[_selectedCountry] || COUNTRY_DB['TH'];
-      const sigmaLimit = countryC.sigmaAllow || 270;
+      const _sEff = effectiveSigmaAllow(countryC);
+      const sigmaLimit = _sEff.value;
+      window._sigmaEff = _sEff;
       // Governing limits: single source = LIMITS. Bolt axial limit is capped by concrete pullout.
       const LIM_BOARD = LIMITS.board_stress;
       const LIM_SHEAR = LIMITS.bolt_shear;
@@ -2588,6 +2663,8 @@ print("RSAP 2026 model built & calculated:", "${secTag}", "+ Track", "${track.me
       if (!has(rxRows, fxCol))            reasons.d2 = 'Fx not found in Reactions';
       else checks.d2 = {actual: Nmax, limit: LIM_AXIAL, unit:'N', ok: Nmax <= LIM_AXIAL};
 
+      // unit errors block the affected check (never guess a unit)
+      for (const k of Object.keys(unitErr)) if (unitErr[k]) { reasons[k] = unitErr[k]; checks[k] = null; }
       const missing = ['a','b','c','d1','d2'].filter(k => !checks[k]);
       return {Mmax, ydisp, sigma, Qmax, Nmax, Wx, sigma_actual, defl_limit, checks, reasons, missing, inputs, sheetsFound, warns, sys, H, defl, f1Hz};
     }
@@ -3560,7 +3637,9 @@ ${s2Block}
     ══════════════════════════════════════════════════════════ */
     function updateStep4Context() {
       const c = COUNTRY_DB[_selectedCountry] || COUNTRY_DB['TH'];
-      const sigma = c.sigmaAllow || 270;
+      const _sE = effectiveSigmaAllow(c);
+      window._sigmaEff = _sE;
+      const sigma = Math.round(_sE.value * 10) / 10;
       const sigmaFmt = c.sigmaFormula || ('φ·fy = ' + sigma + ' MPa');
 
       // Single source of truth: Step 1 (height, deflection) + Step 2 (profile, spacing) — same basis as the RSAP import and staleness check
@@ -3672,7 +3751,8 @@ ${s2Block}
       const deflMatch = deflLim.match(/L\/(\d+)/);
       const deflDen   = deflMatch ? parseInt(deflMatch[1]) : 240;
       const WxNum     = sp.Wx !== 'PENDING' ? parseFloat(sp.Wx) : null;
-      const M_allow   = WxNum ? (0.90 * 300 * WxNum).toLocaleString() + ' N·mm' : 'PENDING';
+      const _sAllow   = (window._sigmaEff && window._sigmaEff.value) || 270;
+      const M_allow   = WxNum ? Math.round(_sAllow * WxNum).toLocaleString() + ' N·mm' : 'PENDING';
       const d_allow   = H > 0 ? (H / deflDen).toFixed(1) + ' mm' : 'PENDING';
 
       const today = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
@@ -4059,33 +4139,33 @@ ${s2Block}
   <!-- ══ STAGE 5: Conclusion ══ -->
   <div class="stage stage--output" id="step-5">
     <div class="stage-header">
-      <div class="stage-icon">✅</div>
+      <div class="stage-icon" id="s5-icon">✅</div>
       <div class="stage-meta">
         <div class="stage-label">Step 5 · Conclusion</div>
-        <h2 class="stage-title">System Structurally Adequate</h2>
-        <p class="stage-desc">Wall system confirmed under combined DL + LL loading at specified height and stud configuration</p>
+        <h2 class="stage-title" id="s5-title">Awaiting RSAP import</h2>
+        <p class="stage-desc" id="s5-desc">Run the overall verdict: import RSAP results and complete Steps 1–4.</p>
       </div>
     </div>
     <div class="conclusion">
       <div class="concl-item">
-        <div class="concl-check">✓</div>
+        <div class="concl-check" id="s5-chk-a">–</div>
         <div class="concl-label">Frame Strength</div>
-        <div class="concl-sub">ULS bending OK</div>
+        <div class="concl-sub" id="s5-sub-a">Not run</div>
       </div>
       <div class="concl-item">
-        <div class="concl-check">✓</div>
+        <div class="concl-check" id="s5-chk-b">–</div>
         <div class="concl-label">Frame Stiffness</div>
-        <div class="concl-sub">SLS deflection OK</div>
+        <div class="concl-sub" id="s5-sub-b">Not run</div>
       </div>
       <div class="concl-item">
-        <div class="concl-check">✓</div>
+        <div class="concl-check" id="s5-chk-c">–</div>
         <div class="concl-label">Board Integrity</div>
-        <div class="concl-sub">Gypsum stress OK</div>
+        <div class="concl-sub" id="s5-sub-c">Not run</div>
       </div>
       <div class="concl-item">
-        <div class="concl-check">✓</div>
+        <div class="concl-check" id="s5-chk-d">–</div>
         <div class="concl-label">Joint Capacity</div>
-        <div class="concl-sub">Shear + axial OK</div>
+        <div class="concl-sub" id="s5-sub-d">Not run</div>
       </div>
     </div>
 
