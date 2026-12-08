@@ -1576,6 +1576,15 @@
         <button type="button" id="s2BtnC2" onclick="s2SetConcept(2)" style="flex:1;padding:4px 10px;font-size:11px;font-weight:600;border-radius:5px;cursor:pointer;background:#ffffff;border:1px solid #cbd5e1;color:#475569;">Concept 2: 150 DHT + SWC3 Bracket</button>
       </div>
       <div id="step2-svg-stage" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;"></div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#475569;">
+          <strong style="color:#0284c7;">RSAP 2026 Python Engine:</strong> Auto-imports active C-Stud + U-Track + 3D framing into Robot
+        </span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" onclick="s2CopyPyEngine()" style="padding:5px 10px;font-size:11px;font-weight:600;border-radius:6px;cursor:pointer;background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;">Copy Python Code</button>
+          <button type="button" onclick="s2ExportPyEngine()" style="padding:5px 12px;font-size:11px;font-weight:600;border-radius:6px;cursor:pointer;background:#0284c7;border:1px solid #0284c7;color:#fff;">Export .py for RSAP</button>
+        </div>
+      </div>
     </div>
 
     <!-- ══ C51 @ 305 ══ -->
@@ -2043,11 +2052,106 @@
       if (document.getElementById("prof-track-t")) document.getElementById("prof-track-t").innerHTML = track.t_des_mm + '<span class="prop-unit">mm</span>';
 
       if (typeof LIMITS !== "undefined" && LIMITS.Wx) {
-        const engSys = document.getElementById("eng-system")?.value || "C51_305";
-        LIMITS.Wx[engSys] = wxMm3;
+        // key by the Step 2 profile + spacing (same key RSAP check a and the Step 4 strip read), not the Step 3 dropdown
+        const fam = ((stud.metric_name || '').match(/C\d+/) || ['C51'])[0];
+        LIMITS.Wx[fam + '_' + spc] = wxMm3;
       }
       if (document.getElementById("sb-sys")) document.getElementById("sb-sys").textContent = `${stud.metric_name}${mult===2?" (2×)":""} @ ${spc}`;
       if (typeof updateStep4Context === "function") updateStep4Context();
+    }
+    function s2BuildPyEngine() {
+      const stud = s2State.type === "stud"
+        ? S2_STUDS[Math.min(s2State.index, S2_STUDS.length - 1)]
+        : S2_STUDS[s2FindMatchIndex(S2_STUDS, S2_TRACKS[Math.min(s2State.index, S2_TRACKS.length - 1)])];
+      const track = s2State.type === "track"
+        ? S2_TRACKS[Math.min(s2State.index, S2_TRACKS.length - 1)]
+        : S2_TRACKS[s2FindMatchIndex(S2_TRACKS, stud)];
+      const mult = window._studMode === "single" ? 1 : 2;
+      const spcMm = parseFloat(document.getElementById("prof-spacing")?.value) || 305;
+      const hMm = parseFloat(document.getElementById("eng-height")?.value) || 3200;
+      const secTag = mult === 2 ? `2x_${stud.metric_name}` : stud.metric_name;
+      const wSls = (1200 * (spcMm / 1000)).toFixed(1);
+      const wLrfd = (1.6 * 1200 * (spcMm / 1000)).toFixed(1);
+      return `# ==============================================================================
+# APAC DC - Step 2 Automated RSAP 2026 Wall Engine (C-Stud + U-Track)
+# Stud: ${secTag} (${stud.desig}) | Track: ${track.metric_name} (${track.desig})
+# Height: ${(hMm/1000).toFixed(2)} m | Spacing: ${spcMm} mm o.c. | Mode: ${mult===2?'Double 2x':'Single 1x'}
+# ==============================================================================
+import win32com.client
+
+WALL_LEN_M = 12.00
+WALL_H_M   = ${(hMm/1000).toFixed(2)}
+SPACING_M  = ${(spcMm/1000).toFixed(3)}
+W_SLS_NM   = ${wSls}
+W_LRFD_NM  = ${wLrfd}
+
+rob = win32com.client.Dispatch("Robot.Application")
+rob.Visible = True
+proj = rob.Project
+if not proj.IsActive:
+    proj.New(0)
+struct = proj.Structure
+labels = struct.Labels
+
+# 1. Material (ASTM C955 CFS)
+mat_name = "CFS_${Math.round(stud.Fy_MPa)}MPa"
+mat_lbl = labels.Create(1, mat_name)
+mat = mat_lbl.Data
+mat.Type = 1; mat.E = 203395e6; mat.NU = 0.30; mat.RE = ${stud.Fy_MPa}e6; mat.RO = 7850 * 9.81
+labels.Store(mat_lbl)
+
+# 2. C-Stud & U-Track Sections (SI: m2, m4)
+for s_name, ax, ix, iy, jz in [
+    ("${secTag}", ${(stud.Ag_mm2*mult*1e-6).toExponential(4)}, ${(stud.Ix_cm4*mult*1e-8).toExponential(4)}, ${(stud.Iy_cm4*mult*1e-8).toExponential(4)}, ${(stud.J_cm4*mult*1e-8).toExponential(4)}),
+    ("${track.metric_name}", ${(track.Ag_mm2*1e-6).toExponential(4)}, ${(track.Ix_cm4*1e-8).toExponential(4)}, ${(track.Iy_cm4*1e-8).toExponential(4)}, ${(track.J_cm4*1e-8).toExponential(4)}),
+]:
+    sl = labels.Create(2, s_name)
+    sd = sl.Data; sd.MaterialName = mat_name; sd.Type = 1
+    v = sd.CreateValue(1)
+    v.SetValue(1, ax); v.SetValue(4, ix); v.SetValue(5, iy); v.SetValue(6, jz)
+    labels.Store(sl)
+
+# 3. Supports (Bottom Pinned, Top Slip-Track)
+sb = labels.Create(3, "PIN_BOT"); sb.Data.UX = 1; sb.Data.UY = 1; sb.Data.UZ = 1; labels.Store(sb)
+st = labels.Create(3, "SLIP_TOP"); st.Data.UX = 1; st.Data.UY = 1; st.Data.UZ = 0; labels.Store(st)
+
+# 4. 3D Framing (Studs + Top/Bottom Tracks)
+n_studs = int(WALL_LEN_M / SPACING_M) + 1
+bot_n, top_n, stud_bars = [], [], []
+for i in range(n_studs):
+    x = min(i * SPACING_M, WALL_LEN_M)
+    nb = struct.Nodes.FreeNumber; struct.Nodes.Create(nb, x, 0.0, 0.0); struct.Nodes.Get(nb).SetLabel(3, "PIN_BOT"); bot_n.append(nb)
+    nt = struct.Nodes.FreeNumber; struct.Nodes.Create(nt, x, 0.0, WALL_H_M); struct.Nodes.Get(nt).SetLabel(3, "SLIP_TOP"); top_n.append(nt)
+    bid = struct.Bars.FreeNumber; struct.Bars.Create(bid, nb, nt); b = struct.Bars.Get(bid); b.SetLabel(2, "${secTag}"); b.Gamma = 0.0; stud_bars.append(bid)
+
+for i in range(n_studs - 1):
+    b1 = struct.Bars.FreeNumber; struct.Bars.Create(b1, bot_n[i], bot_n[i+1]); struct.Bars.Get(b1).SetLabel(2, "${track.metric_name}")
+    b2 = struct.Bars.FreeNumber; struct.Bars.Create(b2, top_n[i], top_n[i+1]); struct.Bars.Get(b2).SetLabel(2, "${track.metric_name}")
+
+# 5. Load Cases & Run
+for idx, (cname, wval) in enumerate([("WIND_SLS", W_SLS_NM), ("WIND_LRFD", W_LRFD_NM)], start=1):
+    c = struct.Cases.CreateSimple(idx, cname, 3)
+    rec = c.Records.New(13)
+    rec.Objects.FromText(" ".join(map(str, stud_bars)))
+    rec.SetValue(1, wval)
+
+proj.CalcEngine.Calculate()
+print("RSAP 2026 model built & calculated:", "${secTag}", "+ Track", "${track.metric_name}")
+`;
+    }
+    function s2CopyPyEngine() {
+      const code = s2BuildPyEngine();
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+    }
+    function s2ExportPyEngine() {
+      const code = s2BuildPyEngine();
+      const stud = s2State.type === "stud" ? S2_STUDS[Math.min(s2State.index, S2_STUDS.length - 1)] : S2_STUDS[s2FindMatchIndex(S2_STUDS, S2_TRACKS[Math.min(s2State.index, S2_TRACKS.length - 1)])];
+      const fname = `rsap_step2_${stud.metric_name}.py`;
+      const blob = new Blob([code], { type: "text/x-python" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = fname;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
     }
     function s2SetTab(tab) {
       s2State.tab = tab;
@@ -2259,6 +2363,7 @@
       displacements:  ['Displacements','Deformations','Do vong','Displacement','Chuyen vi'],
       plate_stresses: ['Plate_Stresses','Stresses','Ung suat tam','PlateSt','Plate Stresses'],
       reactions:      ['Reactions','Support_Reactions','Phan luc','Reaction','Goi tua'],
+      modal:          ['Modal','Modal_Results','Eigen','Natural_Freq','Frequencies','Dynamic'],
     };
     const COL_ALIASES = {
       My:   ['My','My (N*mm)','My_max','M_y','Moment My','Momen My','Moment_My','Mz','Mz (N*mm)'],
@@ -2268,6 +2373,7 @@
       Fy:   ['Fy','Fy (N)','F_y','Phan luc Fy','Shear Y','Reaction Fy','fy_r'],
       Fz:   ['Fz','Fz (N)','F_z','Phan luc Fz','Shear Z','Reaction Fz','fz_r'],
       Fx:   ['Fx','Fx (N)','F_x','Phan luc Fx','Axial X','Reaction Fx','fx_r'],
+      Freq: ['Frequency (Hz)','Frequency_Hz','Freq (Hz)','Frequency','f (Hz)','fn (Hz)','Hz','Freq'],
     };
     const LIMITS = {Wx:{C51_305:1621,C76_305:null,C76_406:null},allow_bend:270,board_stress:2.2,bolt_shear:3700,bolt_axial:2850,bolt_pullout:1200};
 
@@ -2299,10 +2405,116 @@
       return max;
     }
 
+    /* ── Step 1/2 → Step 3 sync: one source of truth for the RSAP basis ── */
+    function step1DeflDenom() {
+      const el = document.querySelector('#defl-opts .opt.highlight');
+      const m = el ? el.textContent.match(/L\/(\d+)/) : null;
+      return m ? parseFloat(m[1]) : (parseFloat(document.getElementById('eng-deflection')?.value) || 240);
+    }
+    function s2ActiveStud() {
+      if (typeof s2State === 'undefined' || typeof S2_STUDS === 'undefined') return null;
+      if (s2State.type === 'stud') return S2_STUDS[Math.min(s2State.index, S2_STUDS.length - 1)];
+      const t = S2_TRACKS[Math.min(s2State.index, S2_TRACKS.length - 1)];
+      return S2_STUDS[s2FindMatchIndex(S2_STUDS, t)];
+    }
+    function currentRsapInputs() {
+      const H = parseFloat(document.getElementById('s1-height')?.value) || 3200;
+      const studKey = document.getElementById('prof-stud')?.value || 'C51_072';
+      const sp = document.getElementById('prof-spacing')?.value || '305';
+      // Step 2 is the only profile source: the active Mini-App stud (prof-stud is "MINI_APP" when the Mini-App drives it)
+      const st2 = s2ActiveStud();
+      const fam2 = st2 ? ((st2.metric_name || '').match(/C\d+/) || ['C51'])[0] : (studKey.startsWith('C76') ? 'C76' : studKey.startsWith('C102') ? 'C102' : 'C51');
+      const sys = fam2 + '_' + sp;
+      return { H, sys, defl: step1DeflDenom(), country: _selectedCountry || '', mode: window._studMode || 'double', stud: studKey, sp };
+    }
+    /* Step 3 (Robot calculation) only mirrors Steps 1–2: system from Step 2, height and deflection from Step 1.
+       These fields are locked in the UI, so the user cannot change the basis from Step 3. */
+    function ensureOption(sel, value, label) {
+      if (!sel) return;
+      if (!Array.from(sel.options).some(o => o.value === value)) {
+        const o = document.createElement('option');
+        o.value = value; o.textContent = label || value;
+        sel.appendChild(o);
+      }
+      sel.value = value;
+    }
+    function syncEngineInputs() {
+      const inp = currentRsapInputs();
+      const hEl = document.getElementById('eng-height');
+      if (hEl) { hEl.value = inp.H; hEl.readOnly = true; }
+      ensureOption(document.getElementById('eng-system'), inp.sys, inp.sys.replace('_', ' @ ') + ' mm');
+      ensureOption(document.getElementById('eng-deflection'), String(inp.defl), 'L / ' + inp.defl);
+      const sEl = document.getElementById('eng-system'), dEl = document.getElementById('eng-deflection');
+      if (sEl) sEl.disabled = true;
+      if (dEl) dEl.disabled = true;
+    }
+    function rsapIsStale() {
+      return !!window._rsapInputsKey && window._rsapInputsKey !== JSON.stringify(currentRsapInputs());
+    }
+    /* ── Overall verdict: every factor must pass, not only the 5 structural checks ── */
+    const MIN_BMT_MM = 0.90; // project floor; ASTM C955-11c §4.2 minimum is 0.84 mm
+    function computeOverallVerdict() {
+      if (!window._rsapInputsKey) return {state:'pending', ok:false, text:'PENDING RSAP IMPORT'};
+      if (rsapIsStale()) return {state:'stale', ok:false, text:'⚠ STALE — Step 1/2 changed since the last RSAP import · re-import RSAP'};
+      const open = [];
+      // Step 1 · project inputs
+      const s1 = [];
+      if (!(document.getElementById('s1-project')?.value || '').trim()) s1.push('project name');
+      if (!((parseFloat(document.getElementById('s1-height')?.value) || 0) >= 1000)) s1.push('height ≥ 1000 mm');
+      if (!_selectedCountry) s1.push('country');
+      if (s1.length) open.push('Step 1 missing: ' + s1.join(', '));
+      // Step 2 · C955 product gate on stud and track
+      const stud = parseFloat(document.getElementById('prof-thick')?.textContent) || 0;
+      const trk  = parseFloat(document.getElementById('prof-track-t')?.textContent) || 0;
+      const prod = [];
+      if (!(stud >= MIN_BMT_MM)) prod.push('stud ' + stud + ' mm');
+      if (!(trk >= MIN_BMT_MM))  prod.push('track ' + trk + ' mm');
+      if (prod.length) open.push('C955 product below ' + MIN_BMT_MM.toFixed(2) + ' mm: ' + prod.join(', '));
+      // Step 3 · all five structural factors
+      const ch = window._lastRsapChecks || {};
+      const IDS = ['a','b','c','d1','d2'];
+      const missing = IDS.filter(id => !ch[id]);
+      const failed  = IDS.filter(id => ch[id] && !ch[id].ok);
+      if (missing.length) open.push('not evaluated: ' + missing.join(', '));
+      if (failed.length)  open.push('failed: ' + failed.join(', '));
+      // Step 3b · dynamic resonance (same estimate as report 4.2.3: fn ≈ 18 / √δ_mm, δ from check b) — gate fn ≥ 10 Hz
+      const fnHz = (typeof window._rsapF1Hz === 'number') ? window._rsapF1Hz : null;
+      const fnFail = fnHz !== null && fnHz < 10;
+      if (fnHz === null) open.push('not evaluated: fn (no RSAP modal frequency)');
+      else if (fnFail)   open.push('failed: fn ' + fnHz.toFixed(1) + ' Hz < 10 Hz');
+      // Step 4 · sign-offs: standard internal + external roles, custom roles only when named, and design-step decisions 1–4 (step 5 is the export itself)
+      const pos = window._posState || {};
+      const reqRoles = [...INT_ROLES, ...EXT_ROLES].filter(r => !r.custom || (pos[r.id]?.customRole || '').trim());
+      const rejRoles = reqRoles.filter(r => pos[r.id]?.status === 'rejected').map(r => r.role);
+      const penRoles = reqRoles.filter(r => pos[r.id]?.status !== 'approved' && pos[r.id]?.status !== 'rejected').map(r => r.role);
+      const byStg = window._stageDecisions || {};
+      const rejStg = [1,2,3,4].filter(i => byStg[i]?.status === 'rejected').map(i => 'Step ' + i);
+      const penStg = [1,2,3,4].filter(i => byStg[i]?.status !== 'approved' && byStg[i]?.status !== 'rejected').map(i => 'Step ' + i);
+      const rejected = rejRoles.length + rejStg.length;
+      if (rejected) open.push('sign-off rejected: ' + [...rejRoles, ...rejStg].join(', '));
+      if (penRoles.length || penStg.length) open.push('sign-off pending: ' + [...penRoles, ...penStg].join(', '));
+      if (!open.length) return {state:'pass', ok:true, text:'✓ ALL FACTORS PASSED — Step 1 · C955 product · 5/5 structural · sign-offs · SYSTEM ADEQUATE'};
+      const hard = failed.length > 0 || fnFail || prod.length > 0 || rejected > 0;
+      return {state: hard ? 'fail' : 'incomplete', ok:false, text: (hard ? '✗ CHECKS FAILED — ' : '✗ INCOMPLETE — ') + open.join(' · ')};
+    }
+    function paintOverall(V) {
+      const ov = document.getElementById('chk-overall');
+      if (!ov) return;
+      // write only on change: this element is watched by a MutationObserver that calls updateAll
+      if (V.state === 'pending') { if (ov.style.display !== 'none') ov.style.display = 'none'; return; }
+      const bg = V.ok ? 'var(--ok-bg)' : 'var(--check-bg)';
+      const fg = V.ok ? 'var(--ok)' : 'var(--check)';
+      const bd = '1.5px solid ' + (V.ok ? 'var(--ok)' : 'var(--check)');
+      if (ov.style.display !== 'block') ov.style.display = 'block';
+      if (ov.textContent !== V.text) ov.textContent = V.text;
+      if (ov.style.background !== bg) ov.style.background = bg;
+      if (ov.style.color !== fg) ov.style.color = fg;
+      if (ov.style.border !== bd) ov.style.border = bd;
+    }
+
     function processRSAP(wb) {
-      const sys    = document.getElementById('eng-system').value;
-      const H      = parseFloat(document.getElementById('eng-height').value) || 3200;
-      const defl   = parseFloat(document.getElementById('eng-deflection').value) || 240;
+      const inputs = currentRsapInputs();
+      const sys = inputs.sys, H = inputs.H, defl = inputs.defl;
       const warns  = [];
 
       const mfSheet  = findSheet(wb, 'member_forces');
@@ -2315,6 +2527,17 @@
       const dispRows= dispSheet? sheetToRows(dispSheet)  : [];
       const psRows  = psSheet  ? sheetToRows(psSheet)    : [];
       const rxRows  = rxSheet  ? sheetToRows(rxSheet)    : [];
+      const modSheet = findSheet(wb, 'modal');
+      const modRows  = modSheet ? sheetToRows(modSheet) : [];
+      if (modSheet) sheetsFound.push('Modal');
+      // RSAP eigen: fundamental frequency f1 = lowest positive modal frequency (Hz)
+      const freqCol = findCol(modRows, 'Freq');
+      let f1Hz = null;
+      for (const r of modRows) {
+        const v = parseFloat(r[freqCol]);
+        if (!isNaN(v) && v > 0 && (f1Hz === null || v < f1Hz)) f1Hz = v;
+      }
+      if (modSheet && f1Hz === null) warns.push('Modal sheet found but no frequency (Hz) column — check column names');
 
       const myCol  = findCol(mfRows,  'My');
       const uyCol  = findCol(dispRows,'Uy');
@@ -2340,15 +2563,33 @@
 
       const countryC = COUNTRY_DB[_selectedCountry] || COUNTRY_DB['TH'];
       const sigmaLimit = countryC.sigmaAllow || 270;
-      const checks = {
-        a:  sigma_actual != null ? {actual:sigma_actual, limit:sigmaLimit, unit:'MPa', ok: sigma_actual <= sigmaLimit} : null,
-        b:  {actual:ydisp,         limit:defl_limit,     unit:'mm',  ok: ydisp <= defl_limit},
-        c:  sigma ? {actual:sigma, limit:2.2,             unit:'MPa', ok: sigma <= 2.2}       : null,
-        d1: {actual:Qmax,          limit:3700,            unit:'N',   ok: Qmax  <= 3700},
-        d2: {actual:Nmax,          limit:2850,            unit:'N',   ok: Nmax  <= 2850},
-      };
+      // Governing limits: single source = LIMITS. Bolt axial limit is capped by concrete pullout.
+      const LIM_BOARD = LIMITS.board_stress;
+      const LIM_SHEAR = LIMITS.bolt_shear;
+      const LIM_AXIAL = Math.min(LIMITS.bolt_axial, LIMITS.bolt_pullout);
 
-      return {Mmax, ydisp, sigma, Qmax, Nmax, Wx, sigma_actual, defl_limit, checks, sheetsFound, warns, sys, H, defl};
+      // All five factors must be evaluated. A factor whose source column is missing is NOT passed.
+      const has = (rows, col) => !!col && rows.length > 0;
+      const checks = {a: null, b: null, c: null, d1: null, d2: null};
+      const reasons = {};
+      if (!has(mfRows, myCol))            reasons.a = 'My column not found in Member_Forces';
+      else if (!Wx)                       reasons.a = 'Section modulus Wx not set for ' + sys;
+      else checks.a = {actual: sigma_actual, limit: sigmaLimit, unit:'MPa', ok: sigma_actual <= sigmaLimit};
+
+      if (!has(dispRows, uyCol) && !has(dispRows, uzCol)) reasons.b = 'Uy/Uz not found in Displacements';
+      else checks.b = {actual: ydisp, limit: defl_limit, unit:'mm', ok: ydisp <= defl_limit};
+
+      if (!has(psRows, smCol))            reasons.c = 'Smax not found in Plate_Stresses';
+      else checks.c = {actual: sigma, limit: LIM_BOARD, unit:'MPa', ok: sigma <= LIM_BOARD};
+
+      if (!has(rxRows, fyCol) && !has(rxRows, fzCol)) reasons.d1 = 'Fy/Fz not found in Reactions';
+      else checks.d1 = {actual: Qmax, limit: LIM_SHEAR, unit:'N', ok: Qmax <= LIM_SHEAR};
+
+      if (!has(rxRows, fxCol))            reasons.d2 = 'Fx not found in Reactions';
+      else checks.d2 = {actual: Nmax, limit: LIM_AXIAL, unit:'N', ok: Nmax <= LIM_AXIAL};
+
+      const missing = ['a','b','c','d1','d2'].filter(k => !checks[k]);
+      return {Mmax, ydisp, sigma, Qmax, Nmax, Wx, sigma_actual, defl_limit, checks, reasons, missing, inputs, sheetsFound, warns, sys, H, defl, f1Hz};
     }
 
     function renderResults(r) {
@@ -2380,7 +2621,15 @@
         const badge = document.getElementById(id+'-badge');
         const formula = document.getElementById(id+'-formula');
         const row = document.getElementById(id);
-        if (!check) { badge.textContent='—'; return; }
+        const key = id.replace('chk-', '');
+        if (!check) {
+          badge.textContent = 'NOT RUN';
+          badge.className = 'check-badge warn';
+          if (formula) formula.innerHTML = '⚠ ' + ((r.reasons || {})[key] || 'not evaluated');
+          row.style.borderColor = 'var(--check)';
+          row.style.background  = 'var(--check-bg)';
+          return;
+        }
         const ok = check.ok;
         badge.textContent = ok ? 'OK' : 'FAIL';
         badge.className = 'check-badge ' + (ok ? 'ok' : 'warn');
@@ -2394,6 +2643,10 @@
       setBadge('chk-d1', r.checks.d1);
       setBadge('chk-d2', r.checks.d2);
       window._lastRsapChecks = r.checks;
+      window._lastRsapReasons = r.reasons;
+      window._rsapF1Hz = r.f1Hz;
+      window._rsapInputs = r.inputs;
+      window._rsapInputsKey = JSON.stringify(r.inputs);
 
       const buildDetailRows = () => {
         const ca = r.checks.a, cb = r.checks.b, cc = r.checks.c, cd1 = r.checks.d1, cd2 = r.checks.d2;
@@ -2406,7 +2659,8 @@
         const w_sls_Nmm = (q_Pa * 1e-6) * sMm;
         const w_uls_Nmm = 1.2 * w_sls_Nmm;
         const M_hand_Nmm = (w_sls_Nmm * r.H * r.H) / 8.0;
-        const fn_Hz = cb && cb.actual > 0 ? (18.0 / Math.sqrt(cb.actual)).toFixed(1) : '—';
+        const f1 = (typeof window._rsapF1Hz === 'number') ? window._rsapF1Hz : null;
+        const fn_Hz = f1 !== null ? f1.toFixed(2) : '—';
         const rowHtml = (step, name, eq, rat, ok) => `
           <tr>
             <td style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--rsap);padding:6px 10px;border-bottom:1px solid var(--border);">${step}</td>
@@ -2434,7 +2688,7 @@
         out.push(pageHdr(2, 'MEMBER FLEXURAL STRENGTH, SLS DEFLECTION & CLADDING STRESS'));
         if (ca) out.push(rowHtml('4.2.1', 'ULS Stud Bending (AISI S100 Ch. F)', `σ = M<sub>max</sub> / W<sub>x</sub> = ${r.Mmax.toLocaleString('en-US',{maximumFractionDigits:0})} N·mm / ${(r.Wx||0).toLocaleString()} mm³ = <strong>${ca.actual.toFixed(3)} MPa</strong> vs. φ·F<sub>y</sub> = ${ca.limit.toFixed(1)} MPa`, (ca.actual/ca.limit).toFixed(3), ca.ok));
         if (cb) out.push(rowHtml('4.2.2', `SLS Frame Deflection (L / ${r.defl})`, `RSAP FEA δ<sub>max</sub> = max(|U<sub>y</sub>|, |U<sub>z</sub>|) = <strong>${cb.actual.toFixed(3)} mm</strong> vs. H / ${r.defl} = ${r.H} / ${r.defl} = ${cb.limit.toFixed(2)} mm (I<sub>x</sub> = ${Ix_mm4.toLocaleString()} mm⁴)`, (cb.actual/cb.limit).toFixed(3), cb.ok));
-        out.push(rowHtml('4.2.3', 'Dynamic Resonance Check (fn ≥ 10 Hz)', `Estimated fundamental frequency f<sub>n</sub> ≈ 18 / √δ<sub>mm</sub> = 18 / √${cb?cb.actual.toFixed(2):'1'} = <strong>${fn_Hz} Hz</strong> (Target ≥ 10.0 Hz for DC stability)`, cb && parseFloat(fn_Hz)>=10 ? '≥10 Hz' : '<10 Hz', cb ? parseFloat(fn_Hz) >= 10 : true));
+        out.push(rowHtml('4.2.3', 'Dynamic Resonance Check (fn ≥ 10 Hz)', f1 !== null ? `RSAP modal analysis, fundamental mode f<sub>1</sub> = <strong>${fn_Hz} Hz</strong> (Target ≥ 10.0 Hz for DC stability)` : `RSAP modal frequency not found — import a Modal sheet (Frequency (Hz)) from RSAP (Target ≥ 10.0 Hz)`, f1 !== null ? (f1 >= 10 ? '≥10 Hz' : '<10 Hz') : 'n/a', f1 !== null ? f1 >= 10 : false));
         if (cc) out.push(rowHtml('4.2.4', 'Cladding Board Stress (Knauf Datasheet)', `RSAP Plate σ<sub>board</sub> = max(S<sub>max</sub>) = <strong>${cc.actual.toFixed(3)} MPa</strong> vs. [σ] = ${cc.limit.toFixed(2)} MPa (FireShield 15.9 / GLS 12.7)`, (cc.actual/cc.limit).toFixed(3), cc.ok));
 
         // PAGE 3: Connections, Anchorages, Seismic & QA/QC
@@ -2453,13 +2707,7 @@
         document.getElementById('chk-detail-panel').style.display = 'block';
       }
 
-      const allOk = Object.values(r.checks).filter(Boolean).every(c=>c.ok);
-      const overall = document.getElementById('chk-overall');
-      overall.style.display = 'block';
-      overall.textContent = allOk ? '✓ ALL CHECKS PASSED — SYSTEM ADEQUATE' : '✗ ONE OR MORE CHECKS FAILED — REVIEW REQUIRED';
-      overall.style.background = allOk ? 'var(--ok-bg)' : 'var(--check-bg)';
-      overall.style.color      = allOk ? 'var(--ok)'    : 'var(--check)';
-      overall.style.border     = `1.5px solid ${allOk ? 'var(--ok)' : 'var(--check)'}`;
+      paintOverall(computeOverallVerdict());
 
       /* scroll to Step 4 */
       document.getElementById('chk-a').scrollIntoView({behavior:'smooth', block:'nearest'});
@@ -2552,14 +2800,25 @@
       const engineer = document.getElementById('rpt-engineer')?.value.trim() || 'Knauf APAC Engineering';
       const height   = parseFloat(document.getElementById('s1-height')?.value || '3200') || 3200;
       const today    = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
-      const fname    = 'DataShieldDC_Report_' + project.replace(/\s+/g,'_') + '_' + new Date().toISOString().slice(0,10) + '.html';
+      // unique per export (date + local time) so the browser never saves "(1)", "(2)" copies and the newest file is obvious
+      const _d = new Date(), _p = n => String(n).padStart(2, '0');
+      const fname    = 'DataShieldDC_Report_' + project.replace(/[^\w-]+/g,'_') + '_' + _d.getFullYear() + '-' + _p(_d.getMonth()+1) + '-' + _p(_d.getDate()) + '_' + _p(_d.getHours()) + _p(_d.getMinutes()) + _p(_d.getSeconds()) + '.html';
 
       const c = (typeof COUNTRY_DB !== 'undefined' && COUNTRY_DB[_selectedCountry]) ? COUNTRY_DB[_selectedCountry] : { name: 'APAC Regional', structCode: 'AISI S100-16', altCode: 'ASTM C955', loadCombo: '1.2D + 1.0W', sigmaFormula: 'φ·fy = 270 MPa', sigmaAllow: 270, standards: [] };
-      const studKey = document.getElementById('prof-stud')?.value || 'C51_072';
-      const pLib = (typeof PROFILE_LIB !== 'undefined' && PROFILE_LIB[studKey]) ? PROFILE_LIB[studKey] : { stud: 'Double DataShieldDC C51', t: 0.72, Wx: 1621, Ix: 41339, fy: 300, track: 'DataShieldDC U53' };
+      // Step 2 is the profile source of truth: active Mini-App stud + its paired track (same data as the Step 2 panel)
       const isSingle = window._studMode === 'single';
       const modeLabel = isSingle ? 'Single Stud (1x)' : 'Double Stud (2x)';
-      const studName = pLib.stud.replace(/^(Single|Double)\s+/i, isSingle ? 'Single ' : 'Double ');
+      const st2 = s2ActiveStud();
+      const tr2 = s2State.type === 'track' ? S2_TRACKS[Math.min(s2State.index, S2_TRACKS.length - 1)] : S2_TRACKS[s2FindMatchIndex(S2_TRACKS, st2)];
+      // base values are the double-stud basis (2x), matching the Step 2 panel; single = 0.5x
+      const pLib = st2 ? {
+        stud: (isSingle ? 'Single ' : 'Double ') + st2.metric_name,
+        t: st2.t_des_mm, fy: st2.Fy_MPa,
+        Wx: Math.round((st2.Sxe_cm3 || st2.Sx_cm3) * 1000 * 2),
+        Ix: Math.round((st2.Ixe_cm4 || st2.Ix_cm4) * 10000 * 2),
+        track: tr2 ? tr2.metric_name : '—'
+      } : { stud: 'Double DataShieldDC C51', t: 0.72, Wx: 1621, Ix: 41339, fy: 300, track: 'DataShieldDC U53' };
+      const studName = pLib.stud;
       const mult = isSingle ? 0.5 : 1;
       const wxVal = Math.round(pLib.Wx * mult);
       const ixVal = Math.round(pLib.Ix * mult);
@@ -2587,7 +2846,9 @@
         + `<tr><td><strong>AISI S100-16</strong></td><td>North American Specification for Cold-Formed Steel Structural Members (Non-Composite Ch. F/G/H/J, LRFD phi_b = 0.90)</td></tr>`;
 
       const getChk = (id) => {
+        if (rsapIsStale()) return {act:'—', lim:'—', rat:'—', res:'STALE'};
         const cObj = (window._lastRsapChecks || {})[id];
+        if (!cObj && (window._lastRsapReasons || {})[id]) return {act:'—', lim:'—', rat:'—', res:'NOT RUN'};
         if (cObj) {
           return {
             act: `${cObj.actual.toFixed(3)} ${cObj.unit}`,
@@ -2604,7 +2865,7 @@
         };
       };
       const ca = getChk('a'), cb = getChk('b'), cc = getChk('c'), cd1 = getChk('d1'), cd2 = getChk('d2');
-      const ovTxt = (document.getElementById('chk-overall')?.textContent || 'PENDING RSAP IMPORT').trim();
+      const ovTxt = computeOverallVerdict().text;
       const isFail = ovTxt.toUpperCase().includes('FAIL');
       const isPass = ovTxt.toUpperCase().includes('PASS') && !isFail;
       const verdictCol = isFail ? '#b91c1c' : isPass ? '#1a7a3c' : '#003778';
@@ -2739,6 +3000,7 @@ ${s2Block}
   </tbody></table>
   <div class="concl">
     <h3>OVERALL VERDICT: ${ovTxt}</h3>
+    ${window._rsapInputs ? '<p style="font-size:11px;color:var(--muted);margin:2px 0 8px;">RSAP basis (from Steps 1–2): H = ' + window._rsapInputs.H + ' mm · system ' + window._rsapInputs.sys + ' · deflection L/' + window._rsapInputs.defl + ' · ' + window._rsapInputs.mode + ' stud</p>' : ''}
     <div class="props">
       <div class="prop"><div class="pk">System</div><div class="pv" style="font-size:11px">${studName} @ ${spVal} mm</div></div>
       <div class="prop"><div class="pk">Wall Height</div><div class="pv">${height.toLocaleString()} mm</div></div>
@@ -3301,20 +3563,16 @@ ${s2Block}
       const sigma = c.sigmaAllow || 270;
       const sigmaFmt = c.sigmaFormula || ('φ·fy = ' + sigma + ' MPa');
 
-      // Active system from Step 2 (or Step 3 dropdown if already set)
-      const engSysEl = document.getElementById('eng-system');
-      const sysId = (engSysEl ? engSysEl.value : null) ||
-                    (() => {
-                      const tab = document.querySelector('.sys-tab-btn.active');
-                      return tab ? tab.textContent.trim().replace(/\s*@\s*/,'_').replace(/\s+mm/i,'').replace(' ','').toUpperCase() : 'C51_305';
-                    })();
+      // Single source of truth: Step 1 (height, deflection) + Step 2 (profile, spacing) — same basis as the RSAP import and staleness check
+      syncEngineInputs();
+      const inp = currentRsapInputs();
+      const sysId = inp.sys;
       const SYS_LABELS = {C51_305:'C51 @ 305 mm', C76_305:'C76 @ 305 mm', C76_406:'C76 @ 406 mm'};
       const Wx = LIMITS.Wx[sysId];
       const sysLabel = SYS_LABELS[sysId] || sysId;
 
       // Active deflection from Step 3 dropdown
-      const deflEl = document.getElementById('eng-deflection');
-      const deflDen = deflEl ? (deflEl.value || '240') : '240';
+      const deflDen = String(inp.defl);
 
       // 1. Context bar in Step 4
       const bar = document.getElementById('chk-context-bar');
@@ -3564,8 +3822,8 @@ ${s2Block}
         <!-- Row 1: System + Height + Deflection -->
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
           <div>
-            <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">System <span style="color:var(--rsap)">*</span></label>
-            <select id="eng-system" onchange="updateStep4Context()"
+            <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">System · from Step 2 <span style="color:var(--rsap)">*</span></label>
+            <select id="eng-system" disabled onchange="updateStep4Context()"
               style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--fg);outline:none;cursor:pointer;">
               <option value="C51_305">C51@305mm (default)</option>
               <option value="C76_305">C76@305mm</option>
@@ -3573,14 +3831,14 @@ ${s2Block}
             </select>
           </div>
           <div>
-            <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">Wall height H (mm) <span style="color:var(--rsap)">*</span></label>
-            <input id="eng-height" type="number" value="3200" min="1000" max="9000" step="100"
+            <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">Wall height H (mm) · from Step 1 <span style="color:var(--rsap)">*</span></label>
+            <input id="eng-height" type="number" readonly value="3200" min="1000" max="9000" step="100"
               oninput="updateStep4Context()"
               style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--fg);outline:none;" />
           </div>
           <div>
-            <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">Deflection limit L / <span style="color:var(--rsap)">*</span></label>
-            <select id="eng-deflection" onchange="updateStep4Context()"
+            <label style="display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:4px;">Deflection limit L / (from Step 1)<span style="color:var(--rsap)">*</span></label>
+            <select id="eng-deflection" disabled onchange="updateStep4Context()"
               style="width:100%;padding:7px 10px;font-size:12.5px;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--fg);outline:none;cursor:pointer;">
               <option value="240">240 — standard (IBC / TCVN)</option>
               <option value="300">300 — Eurocode / AS/NZS</option>
@@ -4062,11 +4320,11 @@ ${s2Block}
       ? (studSel.value.split('_')[0] + ' ' + modeTag + ' @ ' + spSel.value)
       : 'C51 @ 305';
 
-    // Check results from DOM
-    const ovEl = document.getElementById('chk-overall');
-    const ovTxt = (ovEl ? ovEl.textContent || ovEl.innerText || '' : '').toUpperCase();
-    const rsapDone = ovTxt.includes('PASS') || ovTxt.includes('FAIL');
-    const allOk   = rsapDone && !ovTxt.includes('FAIL');
+    syncEngineInputs();
+    const V = computeOverallVerdict();
+    paintOverall(V);
+    const rsapDone = V.state !== 'pending';
+    const allOk = V.ok;
 
     // ── Gate logic ──────────────────────────────────────────
     const g1 = proj !== '' && height >= 1000;
@@ -4088,7 +4346,7 @@ ${s2Block}
 
     setGate(4, g4 ? 'open' : (g3 ? 'blocked' : 'pending'),
             g4 ? 'All 5 structural checks PASS ✓'
-               : (g3 ? '1 or more checks FAIL — review' : 'Import RSAP file first'));
+               : (g3 ? 'Not all 5 factors PASS — see Step 4' : 'Import RSAP file first'));
 
     // ── Process chart dots ───────────────────────────────────
     const dotStates = [g1, g2, g3, g4, false];
@@ -4509,6 +4767,7 @@ ${s2Block}
   }
 
   function syncStageSignoffs() {
+    if (typeof paintOverall === "function") paintOverall(computeOverallVerdict()); // sign-offs feed the overall verdict
     let approvedCount = 0;
     let rejectedCount = 0;
     for (let i = 1; i <= 5; i++) {
@@ -4750,6 +5009,7 @@ ${s2Block}
   }
 
   function renderPosMatrices() {
+    if (typeof paintOverall === "function") paintOverall(computeOverallVerdict()); // sign-offs feed the overall verdict
     const intEl = document.getElementById("int-pos-matrix");
     const extEl = document.getElementById("ext-pos-matrix");
     if (intEl) {
