@@ -1569,24 +1569,117 @@
       <button class="sys-tab-btn" onclick="switchSys('c76_406',this)">C76 @ 406 mm</button>
     </div>
 
-    <!-- Live Annotated Typical Section SVG (ASTM C955 / AISI S100) -->
-    <div style="background:#070b14;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <div style="display:inline-flex;border:1px solid #334155;border-radius:6px;overflow:hidden;">
-          <button type="button" id="s2BtnStud" onclick="s2SetType('stud')" style="border:none;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;background:#0284c7;color:#fff;">C-Stud (30)</button>
-          <button type="button" id="s2BtnTrack" onclick="s2SetType('track')" style="border:none;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;background:#1e293b;color:#cbd5e1;">U-Track (19)</button>
+    <!-- ══ SECTION A: FRAME MINI-APP (VERTICAL STUD, TRACK & NOGGING) ══ -->
+    <div style="background:#0b1120;border:1.5px solid #0284c7;border-radius:10px;padding:14px;margin-bottom:14px;color:#f8fafc;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #334155;margin-bottom:12px;">
+        <div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:13.5px;font-weight:700;color:#38bdf8;">FRAME MINI-APP — VERTICAL STUD, TRACK &amp; NOGGING (ASTM C955 / AISI S100)</div>
+          <div style="font-size:11px;color:#94a3b8;">Select any ASTM C955 Stud/Track or preset below — auto-syncs W<sub>x</sub>, I<sub>x</sub>, F<sub>y</sub>, and spacing to Step 4 &amp; Step 5</div>
         </div>
-        <select id="s2ProfileSelect" onchange="s2OnSelect(this.value)" style="flex:1;min-width:220px;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:6px 10px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:12px;"></select>
-        <div style="display:flex;gap:6px;">
-          <button type="button" id="s2TabCross" onclick="s2SetTab('cross')" style="padding:5px 10px;font-size:11.5px;font-weight:600;border-radius:6px;cursor:pointer;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;">1. Typical Cross-Section</button>
-          <button type="button" id="s2TabDetail" onclick="s2SetTab('detail')" style="padding:5px 10px;font-size:11.5px;font-weight:600;border-radius:6px;cursor:pointer;background:#1e293b;border:1px solid #334155;color:#cbd5e1;">2. Top-of-Wall Detail</button>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" onclick="s2ApplyPreset('aurecon')" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:5px 9px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;">Aurecon: 150×50×1.15</button>
+          <button type="button" onclick="s2ApplyPreset('dc')" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:5px 9px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;">DataShieldDC: 150×50×1.50</button>
+          <button type="button" onclick="s2ApplyPreset('crah')" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:5px 9px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;">CRAH: 203×51×1.81</button>
         </div>
       </div>
-      <div id="s2DetailSubTabs" style="display:none;gap:6px;margin-bottom:8px;">
-        <button type="button" id="s2BtnC1" onclick="s2SetConcept(1)" style="padding:4px 10px;font-size:11px;font-weight:600;border-radius:5px;cursor:pointer;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;">Concept 1: 150 Maxi Slotted Track</button>
-        <button type="button" id="s2BtnC2" onclick="s2SetConcept(2)" style="padding:4px 10px;font-size:11px;font-weight:600;border-radius:5px;cursor:pointer;background:#1e293b;border:1px solid #334155;color:#cbd5e1;">Concept 2: 150 DHT + SWC3 Bracket</button>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start;">
+        <!-- LEFT: Typical Section & Top-of-Wall Detail -->
+        <div style="background:#070b14;border:1px solid #334155;border-radius:8px;padding:10px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div style="display:inline-flex;border:1px solid #334155;border-radius:6px;overflow:hidden;">
+              <button type="button" id="s2BtnStud" onclick="s2SetType('stud')" style="border:none;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;background:#0284c7;color:#fff;">C-Stud (30)</button>
+              <button type="button" id="s2BtnTrack" onclick="s2SetType('track')" style="border:none;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;background:#1e293b;color:#cbd5e1;">U-Track (19)</button>
+            </div>
+            <select id="s2ProfileSelect" onchange="s2OnSelect(this.value)" style="flex:1;min-width:190px;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:5px 8px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:11.5px;"></select>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button type="button" id="s2TabCross" onclick="s2SetTab('cross')" style="flex:1;padding:5px 8px;font-size:11px;font-weight:600;border-radius:5px;cursor:pointer;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;">1. Typical Cross-Section</button>
+            <button type="button" id="s2TabDetail" onclick="s2SetTab('detail')" style="flex:1;padding:5px 8px;font-size:11px;font-weight:600;border-radius:5px;cursor:pointer;background:#1e293b;border:1px solid #334155;color:#cbd5e1;">2. Top-of-Wall Detail</button>
+          </div>
+          <div id="s2DetailSubTabs" style="display:none;gap:6px;margin-bottom:8px;">
+            <button type="button" id="s2BtnC1" onclick="s2SetConcept(1)" style="flex:1;padding:4px 8px;font-size:10.5px;font-weight:600;border-radius:5px;cursor:pointer;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;">Concept 1: 150 Maxi Slotted</button>
+            <button type="button" id="s2BtnC2" onclick="s2SetConcept(2)" style="flex:1;padding:4px 8px;font-size:10.5px;font-weight:600;border-radius:5px;cursor:pointer;background:#1e293b;border:1px solid #334155;color:#cbd5e1;">Concept 2: 150 DHT + SWC3</button>
+          </div>
+          <div id="step2-svg-stage"></div>
+        </div>
+
+        <!-- RIGHT: Wall Quick-Check Mini-Simulator & RSAP Sync -->
+        <div style="background:#111827;border:1px solid #334155;border-radius:8px;padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-size:12px;font-weight:700;color:#38bdf8;text-transform:uppercase;">Wall Quick-Check (AISI S100)</span>
+            <span id="s2OverallBadge" style="padding:2px 8px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;background:rgba(52,211,153,0.14);color:#34d399;border:1px solid rgba(52,211,153,0.35);">PASS</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <div>
+              <label style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:2px;">Height H <span id="s2LblH" style="color:#38bdf8;font-family:'JetBrains Mono',monospace;font-weight:700;">5.5 m</span></label>
+              <input type="range" id="s2InpH" min="3.0" max="9.0" step="0.5" value="5.5" oninput="s2RunQuickCheck()" style="width:100%;accent-color:#38bdf8;">
+            </div>
+            <div>
+              <label style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:2px;">Pressure q <span id="s2LblQ" style="color:#38bdf8;font-family:'JetBrains Mono',monospace;font-weight:700;">1200 Pa</span></label>
+              <input type="range" id="s2InpQ" min="250" max="2000" step="50" value="1200" oninput="s2RunQuickCheck()" style="width:100%;accent-color:#38bdf8;">
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:2px;">Spacing (o.c.)</label>
+              <select id="s2InpSpc" onchange="s2RunQuickCheck()" style="width:100%;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:5px;border-radius:5px;font-size:11.5px;">
+                <option value="300">300 mm o.c.</option>
+                <option value="400">400 mm o.c.</option>
+                <option value="600" selected>600 mm o.c.</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:2px;">Configuration</label>
+              <select id="s2InpCfg" onchange="s2RunQuickCheck()" style="width:100%;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:5px;border-radius:5px;font-size:11.5px;">
+                <option value="1" selected>Single C-Stud</option>
+                <option value="2">Boxed Double-C (2×)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:2px;">SLS Deflection</label>
+              <select id="s2InpDefl" onchange="s2RunQuickCheck()" style="width:100%;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:5px;border-radius:5px;font-size:11.5px;">
+                <option value="240">L / 240</option>
+                <option value="360" selected>L / 360 (≤ 38 mm)</option>
+                <option value="480">L / 480 (CRAH)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:2px;">Bracket Ult Rby</label>
+              <select id="s2InpBrk" onchange="s2RunQuickCheck()" style="width:100%;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:5px;border-radius:5px;font-size:11.5px;">
+                <option value="2.80" selected>SWC3 (2.80 kN)</option>
+                <option value="5.60">2× SWC3 / Heavy (5.60 kN)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <div style="background:#1e293b;border:1px solid #334155;border-radius:6px;padding:7px 9px;">
+              <div style="font-size:10px;color:#94a3b8;">BENDING (M* / Ma)</div>
+              <div id="s2KpiM" style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin:2px 0;">—</div>
+              <div id="s2KpiMSub" style="font-size:10.5px;color:#cbd5e1;">—</div>
+            </div>
+            <div style="background:#1e293b;border:1px solid #334155;border-radius:6px;padding:7px 9px;">
+              <div style="font-size:10px;color:#94a3b8;">DEFLECTION (Ixe)</div>
+              <div id="s2KpiD" style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin:2px 0;">—</div>
+              <div id="s2KpiDSub" style="font-size:10.5px;color:#cbd5e1;">—</div>
+            </div>
+            <div style="background:#1e293b;border:1px solid #334155;border-radius:6px;padding:7px 9px;">
+              <div style="font-size:10px;color:#94a3b8;">REACTION (LRFD)</div>
+              <div id="s2KpiR" style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin:2px 0;">—</div>
+              <div id="s2KpiRSub" style="font-size:10.5px;color:#cbd5e1;">—</div>
+            </div>
+            <div style="background:#1e293b;border:1px solid #334155;border-radius:6px;padding:7px 9px;">
+              <div style="font-size:10px;color:#94a3b8;">STEEL &amp; Z275</div>
+              <div id="s2KpiF" style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin:2px 0;">—</div>
+              <div style="font-size:10.5px;color:#34d399;">Hot-Dip Z275 Req</div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid #334155;">
+            <span id="s2RsapSummary" style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#94a3b8;">—</span>
+            <button type="button" onclick="s2CopyRsap()" style="background:#0284c7;border:none;color:#fff;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;">Copy RSAP Props</button>
+          </div>
+        </div>
       </div>
-      <div id="step2-svg-stage"></div>
     </div>
 
     <!-- ══ C51 @ 305 ══ -->
@@ -1645,7 +1738,7 @@
         </div>
       </div>
       <div class="sys-section">
-        <div class="sys-section-title"><span></span>Cladding Layers</div>
+        <div class="sys-section-title"><span></span>Section B · Cladding Boards (Side 1 / Middle / Side 2)</div>
         <div class="layer-stack">
           <div class="layer-row">
             <span class="layer-badge s1">SIDE 1</span>
@@ -1681,7 +1774,7 @@
         </div>
       </div>
       <div class="sys-section">
-        <div class="sys-section-title"><span></span>Fixing — Anchor Bolt Reference (active row highlighted)</div>
+        <div class="sys-section-title"><span></span>Section C · Fixing &amp; Anchor Bolts (HAS Expansion Anchor Reference)</div>
         <div class="bolt-wrap"><table class="bolt-table"><thead><tr><th>Bolt</th><th>Ø mm</th><th>Min depth</th><th>Tensile (kg)</th><th>Shear (kg)</th><th>Spacing</th></tr></thead><tbody>
           <tr class="active-bolt"><td>M6 × 40</td><td>6</td><td>≥ 35 mm</td><td>120 – 180</td><td>100 – 150</td><td id="prof-bolt-sp">@ 305 mm</td></tr>
           <tr><td>M8</td><td>8</td><td>≥ 45 mm</td><td>250 – 300</td><td>200 – 250</td><td>—</td></tr>
@@ -1729,7 +1822,7 @@
         </div>
       </div>
       <div class="sys-section">
-        <div class="sys-section-title"><span></span>Cladding Layers</div>
+        <div class="sys-section-title"><span></span>Section B · Cladding Boards (Side 1 / Middle / Side 2)</div>
         <div class="layer-stack">
           <div class="layer-row"><span class="layer-badge s1">SIDE 1</span><span class="layer-name">Knauf FireShield 15.9 mm</span><div class="layer-props"><span class="layer-prop">ρ = 890 kg/m³</span><span class="layer-prop">E = 2,500 MPa</span><span class="layer-prop">[σ] = 2.2 MPa</span></div></div>
           <div class="layer-row"><span class="layer-badge mid">MIDDLE</span><span class="layer-name">Cementboard 12 mm + Rockwool 50 mm 60 kg/m³</span><div class="layer-props"><span class="layer-prop">DL₂ = −83.5 kg/m²</span><span class="layer-prop">by others</span></div></div>
@@ -1788,7 +1881,7 @@
         </div>
       </div>
       <div class="sys-section">
-        <div class="sys-section-title"><span></span>Cladding Layers</div>
+        <div class="sys-section-title"><span></span>Section B · Cladding Boards (Side 1 / Middle / Side 2)</div>
         <div class="layer-stack">
           <div class="layer-row"><span class="layer-badge s1">SIDE 1</span><span class="layer-name">Knauf FireShield 15.9 mm</span><div class="layer-props"><span class="layer-prop">ρ = 890 kg/m³</span><span class="layer-prop">E = 2,500 MPa</span><span class="layer-prop">[σ] = 2.2 MPa</span></div></div>
           <div class="layer-row"><span class="layer-badge mid">MIDDLE</span><span class="layer-name">Cementboard 12 mm + Rockwool 50 mm 60 kg/m³</span><div class="layer-props"><span class="layer-prop">DL₂ = −83.5 kg/m²</span><span class="layer-prop">by others</span></div></div>
@@ -1997,9 +2090,70 @@
       document.getElementById("s2BtnStud").style.color = t==="stud" ? "#fff" : "#cbd5e1";
       document.getElementById("s2BtnTrack").style.background = t==="track" ? "#0284c7" : "#1e293b";
       document.getElementById("s2BtnTrack").style.color = t==="track" ? "#fff" : "#cbd5e1";
-      s2Populate(); s2Render();
+      s2Populate(); s2Render(); s2RunQuickCheck();
     }
-    function s2OnSelect(val) { s2State.index = parseInt(val, 10) || 0; s2Render(); }
+    function s2OnSelect(val) { s2State.index = parseInt(val, 10) || 0; s2Render(); s2RunQuickCheck(); s2SyncToCalsheet(); }
+    function s2ApplyPreset(name) {
+      s2SetType("stud");
+      if (name === "aurecon") { s2State.index = 16; document.getElementById("s2InpH").value = "6.0"; document.getElementById("s2InpQ").value = "1500"; document.getElementById("s2InpSpc").value = "600"; document.getElementById("s2InpCfg").value = "1"; document.getElementById("s2InpDefl").value = "360"; document.getElementById("s2InpBrk").value = "2.80"; }
+      if (name === "dc")      { s2State.index = 17; document.getElementById("s2InpH").value = "6.0"; document.getElementById("s2InpQ").value = "1500"; document.getElementById("s2InpSpc").value = "600"; document.getElementById("s2InpCfg").value = "1"; document.getElementById("s2InpDefl").value = "360"; document.getElementById("s2InpBrk").value = "5.60"; }
+      if (name === "crah")    { s2State.index = 23; document.getElementById("s2InpH").value = "7.5"; document.getElementById("s2InpQ").value = "1500"; document.getElementById("s2InpSpc").value = "400"; document.getElementById("s2InpCfg").value = "2"; document.getElementById("s2InpDefl").value = "480"; document.getElementById("s2InpBrk").value = "5.60"; }
+      s2Populate(); s2Render(); s2RunQuickCheck(); s2SyncToCalsheet();
+    }
+    function s2RunQuickCheck() {
+      const list = s2State.type === "stud" ? S2_STUDS : S2_TRACKS;
+      const p = list[Math.min(s2State.index, list.length - 1)];
+      const H = parseFloat(document.getElementById("s2InpH")?.value) || 5.5;
+      const qPa = parseFloat(document.getElementById("s2InpQ")?.value) || 1200;
+      const spc = parseFloat(document.getElementById("s2InpSpc")?.value) || 600;
+      const mult = parseInt(document.getElementById("s2InpCfg")?.value, 10) || 1;
+      const deflR = parseInt(document.getElementById("s2InpDefl")?.value, 10) || 360;
+      const brk = parseFloat(document.getElementById("s2InpBrk")?.value) || 2.80;
+      if (document.getElementById("s2LblH")) document.getElementById("s2LblH").textContent = H.toFixed(1) + " m";
+      if (document.getElementById("s2LblQ")) document.getElementById("s2LblQ").textContent = qPa + " Pa";
+      const wS = (qPa / 1000) * (spc / 1000), wL = 1.6 * wS;
+      const M = (wS * H * H) / 8, Ma = (p.Ma_ASD_kNm || (p.Sx_cm3 * p.Fy_MPa / 1000 / 1.67)) * mult;
+      const Ixe = (p.Ixe_cm4 || p.Ix_cm4) * mult, Lmm = H * 1000;
+      const d = (5 * wS * Math.pow(Lmm, 4)) / (384 * 203395 * (Ixe * 1e4)), dAllow = Lmm / deflR;
+      const V = (wL * H) / 2;
+      const mOk = M <= Ma, dOk = d <= dAllow, rOk = V <= brk, allOk = mOk && dOk && rOk;
+      document.getElementById("s2KpiM").textContent = `${M.toFixed(2)} / ${Ma.toFixed(2)} kNm`;
+      document.getElementById("s2KpiMSub").innerHTML = `<span style="color:${mOk?'#34d399':'#f87171'};">${((M/Ma)*100).toFixed(0)}% ${mOk?'PASS':'FAIL'}</span>`;
+      document.getElementById("s2KpiD").textContent = `${d.toFixed(1)} mm`;
+      document.getElementById("s2KpiDSub").innerHTML = `<span style="color:${dOk?'#34d399':'#f87171'};">L/${deflR}=${dAllow.toFixed(1)}mm ${dOk?'PASS':'FAIL'}</span>`;
+      document.getElementById("s2KpiR").textContent = `${V.toFixed(2)} kN`;
+      document.getElementById("s2KpiRSub").innerHTML = `<span style="color:${rOk?'#34d399':'#f87171'};">Ult ${brk.toFixed(2)}kN ${rOk?'PASS':'OVERLOAD'}</span>`;
+      document.getElementById("s2KpiF").textContent = `${p.Fy_MPa} MPa (${p.t_des_mm} mm)`;
+      const ov = document.getElementById("s2OverallBadge");
+      ov.textContent = allOk ? "PASS" : "CHECK";
+      ov.style.color = allOk ? "#34d399" : "#f87171";
+      ov.style.background = allOk ? "rgba(52,211,153,0.14)" : "rgba(248,113,113,0.14)";
+      document.getElementById("s2RsapSummary").textContent = `${p.metric_name} · Ix=${p.Ix_cm4} cm⁴ · Sx=${p.Sx_cm3} cm³`;
+    }
+    function s2SyncToCalsheet() {
+      const list = s2State.type === "stud" ? S2_STUDS : S2_TRACKS;
+      const p = list[Math.min(s2State.index, list.length - 1)];
+      const mult = parseInt(document.getElementById("s2InpCfg")?.value, 10) || 1;
+      const wxMm3 = Math.round((p.Sxe_cm3 || p.Sx_cm3) * 1000 * mult);
+      const ixMm4 = Math.round((p.Ixe_cm4 || p.Ix_cm4) * 10000 * mult);
+      if (document.getElementById("prof-thick")) document.getElementById("prof-thick").innerHTML = p.t_des_mm + '<span class="prop-unit">mm</span>';
+      if (document.getElementById("prof-wx"))    document.getElementById("prof-wx").innerHTML    = wxMm3.toLocaleString() + '<span class="prop-unit">mm³</span>';
+      if (document.getElementById("prof-ix"))    document.getElementById("prof-ix").innerHTML    = ixMm4.toLocaleString() + '<span class="prop-unit">mm⁴</span>';
+      if (document.getElementById("prof-fy"))    document.getElementById("prof-fy").innerHTML    = p.Fy_MPa + '<span class="prop-unit">MPa</span>';
+      if (document.getElementById("prof-E"))     document.getElementById("prof-E").innerHTML     = '203,395<span class="prop-unit">MPa</span>';
+      if (typeof LIMITS !== "undefined" && LIMITS.Wx) {
+        const engSys = document.getElementById("eng-system")?.value || "C51_305";
+        LIMITS.Wx[engSys] = wxMm3;
+      }
+      if (document.getElementById("sb-sys")) document.getElementById("sb-sys").textContent = p.metric_name + (mult===2?" (2×)":"");
+      if (typeof updateStep4Context === "function") updateStep4Context();
+    }
+    function s2CopyRsap() {
+      const list = s2State.type === "stud" ? S2_STUDS : S2_TRACKS;
+      const p = list[Math.min(s2State.index, list.length - 1)];
+      const txt = `Profile: ${p.metric_name} (${p.desig}) | h=${p.h_mm}mm, bf=${p.bf_mm}mm, t=${p.t_des_mm}mm, Fy=${p.Fy_MPa}MPa, Ix=${p.Ix_cm4}cm4, Ixe=${p.Ixe_cm4||p.Ix_cm4}cm4, Sx=${p.Sx_cm3}cm3`;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt);
+    }
     function s2SetTab(tab) {
       s2State.tab = tab;
       document.getElementById("s2TabCross").style.borderColor = tab==="cross" ? "#38bdf8" : "#334155";
@@ -2023,7 +2177,7 @@
         if (key.startsWith("C102")) s2State.index = 8;
         else if (key.startsWith("C76") || key.startsWith("C51")) s2State.index = 16;
       }
-      s2Populate(); s2Render();
+      s2Populate(); s2Render(); s2RunQuickCheck();
     }
 
     function s2Render() {
