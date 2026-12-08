@@ -2622,6 +2622,31 @@
         `<tr><td>${e.ts}</td><td>${e.stage}</td><td><strong>${e.action}</strong></td><td>${e.party}</td><td>${e.reviewer}</td><td>${e.note || '—'}</td></tr>`
       ).join('') || '<tr><td colspan="6">No sign-off actions recorded.</td></tr>';
 
+      // ── Step 2 drawing + member properties (embedded in report) ──
+      const S2_MIN_BMT_MM = 0.90; // project floor, ASTM C955-11c §4.2 minimum is 0.84 mm
+      const s2Stage = document.getElementById('step2-svg-stage');
+      const s2Drawing = (s2Stage && s2Stage.innerHTML.trim()) ? s2Stage.innerHTML : '<p style="font-size:11px;color:var(--muted)">Step 2 drawing not rendered yet.</p>';
+      const s2Idx = s2State.index;
+      const s2Stud = s2State.type === 'stud'
+        ? S2_STUDS[Math.min(s2Idx, S2_STUDS.length - 1)]
+        : S2_STUDS[s2FindMatchIndex(S2_STUDS, S2_TRACKS[Math.min(s2Idx, S2_TRACKS.length - 1)])];
+      const s2Track = s2State.type === 'track'
+        ? S2_TRACKS[Math.min(s2Idx, S2_TRACKS.length - 1)]
+        : S2_TRACKS[s2FindMatchIndex(S2_TRACKS, s2Stud)];
+      const s2Row = (p, role) => p ? `<tr><td>${role}</td><td>${p.metric_name} (${p.desig})</td><td class="num">${p.t_des_mm.toFixed(3)}</td><td class="num">${p.t_min_mm.toFixed(3)}</td><td class="num">${p.Fy_MPa}</td><td class="num">${p.Ag_mm2}</td><td class="num">${p.Ix_cm4}</td><td class="num">${p.Sx_cm3}</td><td class="num">${p.Vag_kN !== undefined ? p.Vag_kN : '-'}</td><td class="num">${p.t_min_mm >= S2_MIN_BMT_MM ? 'PASS' : 'FAIL'}</td></tr>` : '';
+      const s2View = s2State.tab === 'detail' ? ('Top-of-wall detail, Concept ' + s2State.concept) : 'Typical cross-section';
+      const s2Block = `
+<div class="sec">
+  <div class="sec-title">II-A. Step 2 · Typical Section, Frame Drawing &amp; Member Properties</div>
+  <div class="callout">Drawing shows: ${s2View}. Member gate: ASTM C955-11c base steel ≥ ${S2_MIN_BMT_MM.toFixed(2)} mm (project floor). Mode: ${modeLabel}. AISI S100 checks are in Section III.</div>
+  <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:10px;">${s2Drawing}</div>
+  <table>
+    <thead><tr><th>Role</th><th>Section</th><th>Design t (mm)</th><th>Min BMT (mm)</th><th>Fy (MPa)</th><th>Ag (mm²)</th><th>Ix (cm⁴)</th><th>Sx (cm³)</th><th>Vag (kN)</th><th>C955 floor</th></tr></thead>
+    <tbody>${s2Row(s2Stud, 'Stud')}${s2Row(s2Track, 'Track')}</tbody>
+  </table>
+  <p style="font-size:11px;color:var(--muted);">Properties are per member, single section. Double-stud mode doubles A, I and J in the RSAP model. Source: Step 2 System Library. No manufacturer data sheet on file = Claimed · no file.</p>
+</div>`;
+
       const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Knauf DataShieldDC Calc — ${project}</title>
@@ -2702,6 +2727,7 @@ tr:nth-child(even) td{background:#fafbfc}
   </tbody></table>
 </div>
 
+${s2Block}
 <div class="sec">
   <div class="sec-title">III. FEA &amp; 5 Structural Verifications (RSAP 2026)</div>
   <table><thead><tr><th>Verification Check</th><th class="num">Actual</th><th class="num">Limit</th><th class="num">Ratio</th><th style="text-align:center">Result</th></tr></thead><tbody>
