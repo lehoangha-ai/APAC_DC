@@ -1709,7 +1709,9 @@
           <div class="prop-cell locked">
             <span class="prop-key">Stud spacing</span>
             <select id="prof-spacing" class="prop-select" onchange="onProfileManualEdit()">
+              <option value="300">300 mm</option>
               <option value="305" selected>305 mm</option>
+              <option value="400">400 mm</option>
               <option value="406">406 mm</option>
               <option value="600">600 mm</option>
             </select>
@@ -2129,23 +2131,70 @@
       ov.style.color = allOk ? "#34d399" : "#f87171";
       ov.style.background = allOk ? "rgba(52,211,153,0.14)" : "rgba(248,113,113,0.14)";
       document.getElementById("s2RsapSummary").textContent = `${p.metric_name} · Ix=${p.Ix_cm4} cm⁴ · Sx=${p.Sx_cm3} cm³`;
+      s2SyncToCalsheet();
     }
     function s2SyncToCalsheet() {
       const list = s2State.type === "stud" ? S2_STUDS : S2_TRACKS;
       const p = list[Math.min(s2State.index, list.length - 1)];
       const mult = parseInt(document.getElementById("s2InpCfg")?.value, 10) || 1;
+      const spc = document.getElementById("s2InpSpc")?.value || "600";
+      const H_mm = Math.round((parseFloat(document.getElementById("s2InpH")?.value) || 5.5) * 1000);
+      const deflR = document.getElementById("s2InpDefl")?.value || "360";
+
       const wxMm3 = Math.round((p.Sxe_cm3 || p.Sx_cm3) * 1000 * mult);
       const ixMm4 = Math.round((p.Ixe_cm4 || p.Ix_cm4) * 10000 * mult);
+
+      // Sync Single/Double buttons & badge
+      window._studMode = mult === 2 ? "double" : "single";
+      document.getElementById("mode-single-btn")?.classList.toggle("active", mult === 1);
+      document.getElementById("mode-double-btn")?.classList.toggle("active", mult === 2);
+      const badge = document.getElementById("stud-mode-badge");
+      if (badge) {
+        badge.textContent = mult === 2 ? "DOUBLE 2×" : "SINGLE 1×";
+        badge.style.background = mult === 2 ? "#f0ebff" : "#e0f2fe";
+        badge.style.color = mult === 2 ? "#6b4fc8" : "#0369a1";
+        badge.style.borderColor = mult === 2 ? "#6b4fc8" : "#0369a1";
+      }
+
+      // Sync Profile Select dropdown
+      const studSel = document.getElementById("prof-stud");
+      if (studSel) {
+        let opt = document.getElementById("prof-stud-mini");
+        if (!opt) {
+          opt = document.createElement("option");
+          opt.id = "prof-stud-mini";
+          opt.value = "MINI_APP";
+          studSel.insertBefore(opt, studSel.firstChild);
+        }
+        opt.textContent = `${mult === 2 ? "Double " : "Single "}${p.metric_name} (${p.t_des_mm} mm)`;
+        studSel.value = "MINI_APP";
+      }
+
+      // Sync Spacing, Vertical Stud Props, Track & Fixing Bolt
+      const spSel = document.getElementById("prof-spacing");
+      if (spSel) spSel.value = spc;
+      if (document.getElementById("prof-bolt-sp")) document.getElementById("prof-bolt-sp").textContent = `@ ${spc} mm`;
       if (document.getElementById("prof-thick")) document.getElementById("prof-thick").innerHTML = p.t_des_mm + '<span class="prop-unit">mm</span>';
       if (document.getElementById("prof-wx"))    document.getElementById("prof-wx").innerHTML    = wxMm3.toLocaleString() + '<span class="prop-unit">mm³</span>';
       if (document.getElementById("prof-ix"))    document.getElementById("prof-ix").innerHTML    = ixMm4.toLocaleString() + '<span class="prop-unit">mm⁴</span>';
       if (document.getElementById("prof-fy"))    document.getElementById("prof-fy").innerHTML    = p.Fy_MPa + '<span class="prop-unit">MPa</span>';
       if (document.getElementById("prof-E"))     document.getElementById("prof-E").innerHTML     = '203,395<span class="prop-unit">MPa</span>';
+
+      const trackName = `U${Math.round(p.h_mm)}x${Math.round(p.bf_mm)}x${p.t_des_mm}`;
+      if (document.getElementById("prof-track"))   document.getElementById("prof-track").textContent = trackName;
+      if (document.getElementById("prof-track-t")) document.getElementById("prof-track-t").innerHTML = p.t_des_mm + '<span class="prop-unit">mm</span>';
+
+      // Sync Step 4 Height, Deflection & Limits
+      const engH = document.getElementById("eng-height");
+      if (engH) engH.value = H_mm;
+      const engD = document.getElementById("eng-deflection");
+      if (engD) engD.value = deflR;
+
       if (typeof LIMITS !== "undefined" && LIMITS.Wx) {
         const engSys = document.getElementById("eng-system")?.value || "C51_305";
         LIMITS.Wx[engSys] = wxMm3;
       }
-      if (document.getElementById("sb-sys")) document.getElementById("sb-sys").textContent = p.metric_name + (mult===2?" (2×)":"");
+      if (document.getElementById("sb-sys")) document.getElementById("sb-sys").textContent = `${p.metric_name}${mult===2?" (2×)":""} @ ${spc}`;
       if (typeof updateStep4Context === "function") updateStep4Context();
     }
     function s2CopyRsap() {
