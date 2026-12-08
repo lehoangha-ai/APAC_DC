@@ -2126,6 +2126,7 @@
       setBadge('chk-c',  r.checks.c);
       setBadge('chk-d1', r.checks.d1);
       setBadge('chk-d2', r.checks.d2);
+      window._lastRsapChecks = r.checks;
 
       const allOk = Object.values(r.checks).filter(Boolean).every(c=>c.ok);
       const overall = document.getElementById('chk-overall');
@@ -2260,12 +2261,23 @@
         + `<tr><td><strong>ASTM C955</strong></td><td>Standard Specification for Load-Bearing Cold-Formed Steel Framing Members (base metal thickness, structural grade, zinc coating)</td></tr>`
         + `<tr><td><strong>AISI S100-16</strong></td><td>North American Specification for Cold-Formed Steel Structural Members (Non-Composite Ch. F/G/H/J, LRFD phi_b = 0.90)</td></tr>`;
 
-      const getChk = (id) => ({
-        act: document.getElementById(`chk-${id}-actual`)?.textContent || '—',
-        lim: document.getElementById(`chk-${id}-limit`)?.textContent  || '—',
-        rat: document.getElementById(`chk-${id}-ratio`)?.textContent  || '—',
-        res: document.getElementById(`chk-${id}-res`)?.textContent    || 'PENDING'
-      });
+      const getChk = (id) => {
+        const cObj = (window._lastRsapChecks || {})[id];
+        if (cObj) {
+          return {
+            act: `${cObj.actual.toFixed(3)} ${cObj.unit}`,
+            lim: `${cObj.limit.toFixed(3)} ${cObj.unit}`,
+            rat: `${(cObj.actual / cObj.limit).toFixed(3)}`,
+            res: cObj.ok ? 'PASS' : 'FAIL'
+          };
+        }
+        return {
+          act: document.getElementById(`chk-${id}-actual`)?.textContent || '—',
+          lim: document.getElementById(`chk-${id}-limit`)?.textContent  || '—',
+          rat: document.getElementById(`chk-${id}-ratio`)?.textContent  || '—',
+          res: document.getElementById(`chk-${id}-res`)?.textContent    || 'PENDING'
+        };
+      };
       const ca = getChk('a'), cb = getChk('b'), cc = getChk('c'), cd1 = getChk('d1'), cd2 = getChk('d2');
       const ovTxt = (document.getElementById('chk-overall')?.textContent || 'PENDING RSAP IMPORT').trim();
       const isFail = ovTxt.toUpperCase().includes('FAIL');
