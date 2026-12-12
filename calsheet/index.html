@@ -1471,7 +1471,10 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <div>
             <div style="font-size:10px;font-weight:600;color:var(--fg-muted);margin-bottom:3px;">Load combination</div>
-            <div id="country-loadcombo" style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--fg);"></div>
+            <div id="country-loadcombo">
+              <select class="load-combo-sel" onchange="setLoadCombo(this.value)" style="width:100%;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--fg);"></select>
+              <div id="country-loadcombo-std" style="font-size:10.5px;color:var(--fg-muted);margin-top:4px;"></div>
+            </div>
           </div>
           <div>
             <div style="font-size:10px;font-weight:600;color:var(--fg-muted);margin-bottom:3px;">Allowable stress — σ_allow</div>
@@ -1696,7 +1699,7 @@
           <div class="prop-cell locked"><span class="prop-key">Dead load DL₁</span><span class="prop-val">Auto (RSAP)</span></div>
           <div class="prop-cell locked"><span class="prop-key">Dead load DL₂</span><span class="prop-val" id="load-dl2">−83.5<span class="prop-unit">kg/m²</span></span></div>
           <div class="prop-cell locked"><span class="prop-key">Live load (indoor)</span><span class="prop-val">250<span class="prop-unit">Pa</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Load combination</span><span class="prop-val">1.1·DL + 1.2·LL</span></div>
+          <div class="prop-cell"><span class="prop-key">Load combination</span><span class="prop-val"><select class="load-combo-sel" onchange="setLoadCombo(this.value)" style="font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);max-width:100%;"></select></span></div>
           <div class="prop-cell locked"><span class="prop-key">FEA solver</span><span class="prop-val tag">RSAP 2026</span></div>
         </div>
       </div>
@@ -1751,7 +1754,7 @@
           <div class="prop-cell locked"><span class="prop-key">Dead load DL₁</span><span class="prop-val">Auto (RSAP)</span></div>
           <div class="prop-cell locked"><span class="prop-key">Dead load DL₂</span><span class="prop-val">−83.5<span class="prop-unit">kg/m²</span></span></div>
           <div class="prop-cell locked"><span class="prop-key">Live load (indoor)</span><span class="prop-val">250<span class="prop-unit">Pa</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Load combination</span><span class="prop-val">1.1·DL + 1.2·LL</span></div>
+          <div class="prop-cell"><span class="prop-key">Load combination</span><span class="prop-val"><select class="load-combo-sel" onchange="setLoadCombo(this.value)" style="font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);max-width:100%;"></select></span></div>
           <div class="prop-cell locked"><span class="prop-key">FEA solver</span><span class="prop-val tag">RSAP 2026</span></div>
         </div>
       </div>
@@ -1810,7 +1813,7 @@
           <div class="prop-cell locked"><span class="prop-key">Dead load DL₁</span><span class="prop-val">Auto (RSAP)</span></div>
           <div class="prop-cell locked"><span class="prop-key">Dead load DL₂</span><span class="prop-val">−83.5<span class="prop-unit">kg/m²</span></span></div>
           <div class="prop-cell locked"><span class="prop-key">Live load (indoor)</span><span class="prop-val">250<span class="prop-unit">Pa</span></span></div>
-          <div class="prop-cell locked"><span class="prop-key">Load combination</span><span class="prop-val">1.1·DL + 1.2·LL</span></div>
+          <div class="prop-cell"><span class="prop-key">Load combination</span><span class="prop-val"><select class="load-combo-sel" onchange="setLoadCombo(this.value)" style="font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);max-width:100%;"></select></span></div>
           <div class="prop-cell locked"><span class="prop-key">FEA solver</span><span class="prop-val tag">RSAP 2026</span></div>
         </div>
       </div>
@@ -3083,7 +3086,7 @@ tr:nth-child(even) td{background:#fafbfc}
     <strong>Non-Composite CFS Basis (AISI S100-16 &amp; ASTM C955):</strong> 100% of lateral aerodynamic / wind pressure is resisted solely by the cold-formed steel studs (zero composite stiffness credit from gypsum boards). Studs &amp; tracks comply with <strong>ASTM C955</strong> base steel thickness, ASTM A1003 structural grade (fy = ${pLib.fy} MPa), and zinc-whisker compliant coating where specified. Flexural (Ch. F), P-Delta combined axial + bending (Ch. H), web crippling (Ch. G), and anchor/connection checks (Ch. J) govern per <strong>${c.structCode}</strong>.
   </div>
   <div class="props">
-    <div class="prop"><div class="pk">Load Combination</div><div class="pv" style="font-size:11px">${c.loadCombo}</div></div>
+    <div class="prop"><div class="pk">Load Combination</div><div class="pv" style="font-size:11px">${getLoadCombo().label} (${getLoadCombo().std})</div></div>
     <div class="prop"><div class="pk">Allowable Stress</div><div class="pv" style="font-size:11px">${c.sigmaFormula}</div></div>
     <div class="prop"><div class="pk">Deflection Limit</div><div class="pv">L / ${deflDen} = ${deflLim} mm</div></div>
   </div>
@@ -3184,6 +3187,34 @@ ${s2Block}
        STEP 1 — COUNTRY / MARKET STANDARDS DATABASE
        7 Priority-1 APAC DC markets + VN (Phase 2 reference)
     ══════════════════════════════════════════════════════════ */
+    /* Load combinations: selectable per project. Default follows the country (see defaultLoadComboFor). */
+    const LOAD_COMBOS = [
+      {id: 'ASCE_W',      label: '1.2D + 1.0W + L + 0.5Lr', std: 'ASCE 7-22 §2.3.2 (4) · wind, governs walls'},
+      {id: 'ASCE_UPLIFT', label: '0.9D + 1.0W',            std: 'ASCE 7-22 §2.3.2 (6) · wind uplift'},
+      {id: 'ASCE_G',      label: '1.2D + 1.6L + 0.5Lr',    std: 'ASCE 7-22 §2.3.2 (2) · gravity'},
+      {id: 'EN_G',        label: '1.35G + 1.5Q',           std: 'EN 1990 Eq. 6.10 · gravity'},
+      {id: 'AS_G',        label: '1.2G + 1.5Q',            std: 'AS/NZS 1170.0 · gravity'},
+      {id: 'IS_G',        label: '1.5(DL + LL)',           std: 'IS 875 Pt.5 · gravity'}
+    ];
+    function defaultLoadComboFor(code) {
+      return code === 'AU' ? 'AS_G' : (code === 'MY' || code === 'SG') ? 'EN_G' : code === 'IN' ? 'IS_G' : 'ASCE_W';
+    }
+    function getLoadCombo() {
+      const id = window._loadComboId || defaultLoadComboFor(_selectedCountry);
+      return LOAD_COMBOS.find(x => x.id === id) || LOAD_COMBOS[0];
+    }
+    function setLoadCombo(id) {
+      window._loadComboId = id;
+      syncLoadComboUI();
+    }
+    function syncLoadComboUI() {
+      const lc = getLoadCombo();
+      const opts = LOAD_COMBOS.map(x => `<option value="${x.id}"${x.id === lc.id ? ' selected' : ''}>${x.label}  —  ${x.std}</option>`).join('');
+      document.querySelectorAll('.load-combo-sel').forEach(s => { if (s.innerHTML !== opts) s.innerHTML = opts; if (s.value !== lc.id) s.value = lc.id; });
+      const sd = document.getElementById('country-loadcombo-std');
+      if (sd) sd.textContent = lc.std;
+    }
+
     const COUNTRY_DB = {
       APAC: {
         name: 'APAC Regional', flag: '', phase: 'Regional',
@@ -3647,7 +3678,7 @@ ${s2Block}
       const calcPanel = document.getElementById('country-calc-panel');
       if (calcPanel && c.loadCombo) {
         calcPanel.style.display = 'block';
-        document.getElementById('country-loadcombo').textContent = c.loadCombo;
+        syncLoadComboUI();
         const sigmaEl = document.getElementById('country-sigma');
         sigmaEl.textContent = c.sigmaFormula;
         sigmaEl.style.color = c.sigmaAllow >= 300 ? 'var(--ok)' : c.sigmaAllow <= 180 ? 'var(--check)' : 'var(--accent)';
@@ -4547,7 +4578,7 @@ ${s2Block}
 
   // Run after DOM ready
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { attachObserver(); updateAll(); });
+    document.addEventListener('DOMContentLoaded', () => { attachObserver(); updateAll(); syncLoadComboUI(); });
   } else {
     attachObserver();
     updateAll();
