@@ -2578,6 +2578,42 @@ print("RSAP 2026 model built & calculated:", "${secTag}", "+ Track", "${track.me
       return {value: base, src: 'country table ' + base + ' MPa'};
     }
 
+    /* M_nd (distortional) and M_n,LTB for the active Step 2 stud, single-stud basis.
+       Reproduces the 711_Properties report values (29 of 30 profiles within ~0.5%; C152x41x2.58 governed by LTB). */
+    const MND_E = 203395, MND_G = 77911, MND_NU = 0.3, LTB_LB_MM = 1200;
+    function studMomentCapacity(st) {
+      if (!st || !st.Fy_MPa || !st.Sx_cm3) return null;
+      const t = st.t_des_mm, bo = st.bf_mm, D = st.d_mm, ho = st.h_mm, Fy = st.Fy_MPa;
+      const Sf = st.Sx_cm3 * 1e3;                      // gross section modulus, mm³
+      // Distortional buckling
+      const kd  = Math.min(8, Math.max(0.5, 0.6 * Math.pow(bo * D / (ho * t), 0.7)));
+      const Fd  = kd * Math.PI ** 2 * MND_E / (12 * (1 - MND_NU ** 2) * (bo / t) ** 2);
+      const Mcrd = Sf * Fd, My = Sf * Fy, lam = Math.sqrt(My / Mcrd);
+      let Mnd = My;
+      if (lam > 0.673) { const r = Math.sqrt(Mcrd / My); Mnd = (1 - 0.22 * r) * r * My; }
+      // Lateral-torsional buckling (Cb = 1, Lb = bridging spacing)
+      const Ag = st.Ag_mm2, rx = st.rx_mm, ry = st.ry_mm, xo = st.xo_mm, J = st.J_cm4 * 1e4, Cw = st.Cw_cm6 * 1e6;
+      const ro  = Math.sqrt(rx * rx + ry * ry + xo * xo);
+      const sey = Math.PI ** 2 * MND_E / (LTB_LB_MM / ry) ** 2;
+      const sta = (MND_G * J + Math.PI ** 2 * MND_E * Cw / LTB_LB_MM ** 2) / (Ag * ro * ro);
+      const Fe  = ro * Ag * Math.sqrt(sey * sta) / Sf;
+      const Fc  = Fe >= 2.78 * Fy ? Fy : (Fe > 0.56 * Fy ? (10 / 9) * Fy * (1 - 10 * Fy / (36 * Fe)) : Fe);
+      const Mltb = Fc * Sf;
+      const Mloc = (st.Sxe_cm3 || st.Sx_cm3) * 1e3 * Fy;   // local buckling via effective section
+      const Mn = Math.min(Mloc, Mnd, Mltb);
+      const gov = Mn === Mltb ? 'LTB' : (Mn === Mnd ? 'M_nd' : 'S_xe');
+      return { Mn, Mnd, Mltb, Mloc, gov, lam };
+    }
+    /* Effective Wx for check a: the section modulus that gives the same moment capacity as min(S_xe·Fy, M_nd, M_n,LTB) */
+    function effectiveWx(WxFromProfile) {
+      const st = (typeof s2ActiveStud === 'function') ? s2ActiveStud() : null;
+      const cap = studMomentCapacity(st);
+      if (!cap) return { Wx: WxFromProfile, gov: 'profile (no Step 2 stud)' };
+      const mult = window._studMode === 'single' ? 1 : 2;   // back-to-back: 2× single-stud basis (see review note)
+      const WxCap = cap.Mn * mult / st.Fy_MPa;
+      return { Wx: Math.min(WxFromProfile, WxCap), gov: cap.gov, Mn: cap.Mn * mult / 1e6 };
+    }
+
     function processRSAP(wb) {
       const inputs = currentRsapInputs();
       const sys = inputs.sys, H = inputs.H, defl = inputs.defl;
@@ -2633,7 +2669,10 @@ print("RSAP 2026 model built & calculated:", "${secTag}", "+ Track", "${track.me
       const Qmax  = Math.max(maxAbs(rxRows, fyCol)||0, maxAbs(rxRows, fzCol)||0) * (fQ ?? 1);
       const Nmax  = (maxAbs(rxRows,  fxCol)  || 0) * (fN ?? 1);
 
-      const Wx = LIMITS.Wx[sys];
+      const Wx0 = LIMITS.Wx[sys];
+      const _wxEff = effectiveWx(Wx0);
+      const Wx = _wxEff.Wx;
+      const wxGov = _wxEff.gov;
       const sigma_actual = Wx ? Mmax / Wx : null;
       const defl_limit   = H / defl;
 
@@ -2669,7 +2708,7 @@ print("RSAP 2026 model built & calculated:", "${secTag}", "+ Track", "${track.me
       // unit errors block the affected check (never guess a unit)
       for (const k of Object.keys(unitErr)) if (unitErr[k]) { reasons[k] = unitErr[k]; checks[k] = null; }
       const missing = ['a','b','c','d1','d2'].filter(k => !checks[k]);
-      return {Mmax, ydisp, sigma, Qmax, Nmax, Wx, sigma_actual, defl_limit, checks, reasons, missing, inputs, sheetsFound, warns, sys, H, defl, f1Hz};
+      return {Mmax, ydisp, sigma, Qmax, Nmax, Wx, wxGov, sigma_actual, defl_limit, checks, reasons, missing, inputs, sheetsFound, warns, sys, H, defl, f1Hz};
     }
 
     function renderResults(r) {
@@ -2766,7 +2805,7 @@ print("RSAP 2026 model built & calculated:", "${secTag}", "+ Track", "${track.me
 
         // PAGE 2: Member Strength, SLS Deflection & Cladding Stress
         out.push(pageHdr(2, 'MEMBER FLEXURAL STRENGTH, SLS DEFLECTION & CLADDING STRESS'));
-        if (ca) out.push(rowHtml('4.2.1', 'ULS Stud Bending (AISI S100 Ch. F)', `σ = M<sub>max</sub> / W<sub>x</sub> = ${r.Mmax.toLocaleString('en-US',{maximumFractionDigits:0})} N·mm / ${(r.Wx||0).toLocaleString()} mm³ = <strong>${ca.actual.toFixed(3)} MPa</strong> vs. φ·F<sub>y</sub> = ${ca.limit.toFixed(1)} MPa`, (ca.actual/ca.limit).toFixed(3), ca.ok));
+        if (ca) out.push(rowHtml('4.2.1', 'ULS Stud Bending (AISI S100 Ch. F)', `σ = M<sub>max</sub> / W<sub>x</sub> = ${r.Mmax.toLocaleString('en-US',{maximumFractionDigits:0})} N·mm / ${(r.Wx||0).toLocaleString()} mm³ (basis: ${r.wxGov || 'S_xe'}) = <strong>${ca.actual.toFixed(3)} MPa</strong> vs. φ·F<sub>y</sub> = ${ca.limit.toFixed(1)} MPa`, (ca.actual/ca.limit).toFixed(3), ca.ok));
         if (cb) out.push(rowHtml('4.2.2', `SLS Frame Deflection (L / ${r.defl})`, `RSAP FEA δ<sub>max</sub> = max(|U<sub>y</sub>|, |U<sub>z</sub>|) = <strong>${cb.actual.toFixed(3)} mm</strong> vs. H / ${r.defl} = ${r.H} / ${r.defl} = ${cb.limit.toFixed(2)} mm (I<sub>x</sub> = ${Ix_mm4.toLocaleString()} mm⁴)`, (cb.actual/cb.limit).toFixed(3), cb.ok));
         out.push(rowHtml('4.2.3', 'Dynamic Resonance Check (fn ≥ 10 Hz)', f1 !== null ? `RSAP modal analysis, fundamental mode f<sub>1</sub> = <strong>${fn_Hz} Hz</strong> (Target ≥ 10.0 Hz for DC stability)` : `RSAP modal frequency not found — import a Modal sheet (Frequency (Hz)) from RSAP (Target ≥ 10.0 Hz)`, f1 !== null ? (f1 >= 10 ? '≥10 Hz' : '<10 Hz') : 'n/a', f1 !== null ? f1 >= 10 : false));
         if (cc) out.push(rowHtml('4.2.4', 'Cladding Board Stress (Knauf Datasheet)', `RSAP Plate σ<sub>board</sub> = max(S<sub>max</sub>) = <strong>${cc.actual.toFixed(3)} MPa</strong> vs. [σ] = ${cc.limit.toFixed(2)} MPa (FireShield 15.9 / GLS 12.7)`, (cc.actual/cc.limit).toFixed(3), cc.ok));
